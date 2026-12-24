@@ -2,8 +2,8 @@
 """
 Exoplanet dashboard: local server.
 
-    python prototype/server.py
-    Then open: http://localhost:8000/exoplanet_prototype.html
+    python prototype/server.py          (or double-click start_dashboard.cmd)
+    Then open: http://localhost:8000/exoplanet_prototype.html      (--open does this for you)
 
 It answers your own computer only and does three things besides serving the page:
   /stars                  the example stars in results/stars/
@@ -11,9 +11,10 @@ It answers your own computer only and does three things besides serving the page
   /nasa-proxy?url=...     forwards a lookup to the NASA Exoplanet Archive
 """
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-import functools, glob, json, os, re, sys, traceback, urllib.parse, urllib.request
+import functools, glob, json, os, re, socket, sys, traceback, urllib.parse, urllib.request, webbrowser
 
 PORT = 8000
+PAGE = "exoplanet_prototype.html"
 ALLOWED_HOST = "exoplanetarchive.ipac.caltech.edu"
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -67,7 +68,7 @@ class Handler(SimpleHTTPRequestHandler):
         except dashboard.NotFound as e:
             self._json(404, {"error": str(e)})
         except Exception as e:
-            traceback.print_exc()
+            say(traceback.format_exc())
             self._json(502, {"error": f"The analysis of {koi} failed ({type(e).__name__}). Check the internet connection; details are in the server window."})
 
     def _proxy(self, target):
@@ -84,19 +85,52 @@ class Handler(SimpleHTTPRequestHandler):
     def log_message(self, fmt, *args):
         first = str(args[0]) if args else ""      # an error passes its number here
         if "/nasa-proxy" in first or "/analyze" in first:
-            print(f"  {first[:80]}", flush=True)
+            say(f"  {first[:80]}")
+
+
+def say(text):
+    """Write to the server window. A window that is gone must not cost the visitor the answer."""
+    try:
+        print(text, flush=True)
+    except (OSError, ValueError):
+        pass
 
 
 def make_server(port=PORT):
     return ThreadingHTTPServer(("127.0.0.1", port), functools.partial(Handler, directory=HERE))
 
 
+def running(port=PORT):
+    """None if the port is free, True if this dashboard answers there, False if another program does."""
+    with socket.socket() as s:
+        s.settimeout(2)
+        if s.connect_ex(("127.0.0.1", port)):
+            return None
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/{PAGE}", timeout=5) as r:
+            return b"Exoplanet Transit Detection" in r.read(5000)
+    except OSError:
+        return False
+
+
 if __name__ == "__main__":
+    address, show = f"http://localhost:{PORT}/{PAGE}", "--open" in sys.argv
+    state = running()                          # Windows would let two servers share the port
+    if state is False:
+        sys.exit(f"Port {PORT} is used by another program. Close it, or change PORT in prototype/server.py.")
+    if state:
+        print(f"The dashboard is already running: {address}")
+        if show:
+            webbrowser.open(address)
+        sys.exit()
     sys.stdout.reconfigure(errors="replace")   # the banner emoji must not crash a plain console
     print("\n  🔭  Exoplanet dashboard")
-    print(f"  Open → http://localhost:{PORT}/exoplanet_prototype.html")
-    print("  Stop → Ctrl+C\n", flush=True)
+    print(f"  Open → {address}")
+    print("  Stop → Ctrl+C, or close this window\n", flush=True)
     try:
-        make_server().serve_forever()
+        server = make_server()                 # it accepts visitors from here on
+        if show:
+            webbrowser.open(address)
+        server.serve_forever()
     except KeyboardInterrupt:
         print("\n  Server stopped.")

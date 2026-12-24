@@ -52,3 +52,8 @@
 - Cause of the stretched chart text: a canvas drawn while hidden by the Docs page got the fallback width of 200 px and was stretched later. SVG with HTML labels does not depend on the drawing width.
 - `src/pipeline.py` now writes to `results/pipeline_stars`, so it cannot mix its old format into the example stars.
 - Verified: 30 tests pass; browser test of example stars, a new candidate (K00753.01, 92 s including download), a TESS star, an unknown KOI, phone width, and the single file opened without the server.
+
+## 2026-12-24 (double-click starter)
+- `start_dashboard.cmd` starts the server and opens the page (`server.py --open`). A second start opens the page of the running server; if another program uses port 8000, it says so.
+- Cause of "no answer" from a double-clicked server: a program on this PC force-ends the console process of Windows Terminal after 10-20 s; the next log line then failed and took the reply with it. The server now ignores a lost window (test added), and the starter uses the classic console window, which stays open and stops the server when closed.
+- The single file could not analyse new stars but only hinted at it. Its message now says so and names the starter.
