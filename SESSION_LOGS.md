@@ -32,3 +32,8 @@
 - `prototype/server.py` checked the NASA address by substring, so other sites could be requested through it, and it listened on all network interfaces. It now needs the exact https host and listens on this computer only.
 - 4,787-star run: XGBoost with all measured values reaches AUC 0.988. Checked for leakage: position data comes from the raw files, and missing values occur in both classes. The other models are still training.
 - Development-set tests: adding the four views to XGBoost 0.988 -> 0.992; measured values and views in the Random Forest 0.911 -> 0.989. Not yet part of the published models.
+
+## 2026-12-24 (continuous training)
+- `src/keep_training.py` runs the full comparison, report, learning curve and then endless improvement rounds. `run_weekly.cmd` (Sundays 03:00) now starts it, and it ends at once if training is already running. Stop with `auto/STOP`.
+- `src/improve.py` tunes XGBoost, Random Forest, BiLSTM and CNN in turn and combines them; `src/fusion_cnn.py` gives the CNN the same inputs as the BiLSTM.
+- Verified: 22 tests pass; each sub-model completed a short round on 260 stars; a second start is refused. The endless rounds have not yet run on the full dataset.
