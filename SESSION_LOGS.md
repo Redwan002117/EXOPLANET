@@ -37,3 +37,9 @@
 - `src/keep_training.py` runs the full comparison, report, learning curve and then endless improvement rounds. `run_weekly.cmd` (Sundays 03:00) now starts it, and it ends at once if training is already running. Stop with `auto/STOP`.
 - `src/improve.py` tunes XGBoost, Random Forest, BiLSTM and CNN in turn and combines them; `src/fusion_cnn.py` gives the CNN the same inputs as the BiLSTM.
 - Verified: 22 tests pass; each sub-model completed a short round on 260 stars; a second start is refused. The endless rounds have not yet run on the full dataset.
+
+## 2026-12-24 (final results on 4,787 stars)
+- All models finished. Average of BiLSTM and XGBoost: AUC 0.992, accuracy 96.1%. BiLSTM 0.987; XGBoost with the same measured values 0.988, with the views 0.991; CNN with all inputs 0.985.
+- Thesis, README and RESULTS.md rewritten for these results. New section 4.1.2 compares all models with the same information; new section 4.1.5 shows the effect of the number of stars.
+- Two ablation runs stopped at a poor solution (AUC 0.70 and 0.79). They are kept and reported.
+- Prototype: the NASA lookup failed because NASA appends a log line after the JSON. Fixed in `exoplanet_prototype.html`; one KOI and one TIC lookup checked in the browser. The included star files still hold the old 60-star scores.

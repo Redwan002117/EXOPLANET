@@ -2268,7 +2268,7 @@ async function nstedFetch(params) {
   }
   const t = text.trim();
   if (!t.startsWith('[') && !t.startsWith('{')) throw new Error('Unexpected NASA response format');
-  return JSON.parse(t);
+  return JSON.parse(t.slice(0, t.lastIndexOf(t[0] === '[' ? ']' : '}') + 1));   // NASA appends a log line after the data
 }
 
 async function fetchById() {

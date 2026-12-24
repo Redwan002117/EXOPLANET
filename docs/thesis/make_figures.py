@@ -12,7 +12,7 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch, Polygon
 
 OUT = 'docs/thesis/figures'
-DATA, CV = os.environ.get('THESIS_DATA', 'data/kepler_600_star.npz'), os.environ.get('THESIS_CV', 'results/cv')
+DATA, CV = os.environ.get('THESIS_DATA', 'data/kepler_full.npz'), os.environ.get('THESIS_CV', 'results/cv_full')
 BLUE, ORANGE, AQUA, YELLOW, INK, GREY, GRID = '#257de0', '#f47230', '#00b894', '#f2a600', '#191919', '#666666', '#e7e7e7'
 plt.rcParams.update({'font.family': 'Times New Roman', 'font.size': 11, 'axes.edgecolor': '#c2c2c2', 'axes.labelcolor': GREY,
                      'xtick.color': GREY, 'ytick.color': GREY, 'text.color': INK, 'axes.spines.top': False, 'axes.spines.right': False,
@@ -88,7 +88,7 @@ def bilstm_diagram():
         arrow(a, (x, 3.08), (x, 2.75) if x in (.8, 5.6) else (x, 2.75))
     box(a, .8, 2.45, 1.42, .58, 'Transit shape\n(64)'); box(a, 3.2, 2.45, 3.02, .58, '| odd − even |: mismatch (64)'); box(a, 5.6, 2.45, 1.42, .58, 'Secondary\n(64)')
     a.plot([.8, .8, 5.6, 5.6], [2.16, 1.88, 1.88, 2.16], color=INK, lw=1.1); a.plot([3.2, 3.2], [2.16, 1.88], color=INK, lw=1.1)
-    box(a, 4.95, 1.28, 2.6, .66, 'Extra measured values: depth, period,\nduration, star radius, temperature', TINT, size=9)
+    box(a, 4.95, 1.28, 2.6, .74, 'Measured values: depth, period,\nduration, centre of light,\nstar radius, temperature', TINT, size=9)
     box(a, 1.9, 1.28, 2.5, .6, 'Joined vector'); arrow(a, (1.9, 1.88), (1.9, 1.58)); arrow(a, (3.65, 1.28), (3.15, 1.28))
     arrow(a, (1.9, .98), (1.9, .67)); box(a, 1.9, .38, 3.6, .56, 'Dense 32, dropout 0.3, softmax:\nplanet or false positive', TINT); save('fig_bilstm')
 
@@ -139,26 +139,26 @@ def views(planet='K00069.01', fp='K06350.01'):
 
 # ── results ─────────────────────────────────────────────────────────────────
 sys.path.insert(0, 'docs/thesis')
-COLOURS = dict(rf=AQUA, xgb=ORANGE, cnn=YELLOW, bi=BLUE)
+COLOURS = dict(rf='#00a383', xgb=ORANGE, cnn='#c2418f', bi=BLUE, xgbm=YELLOW)
 
 
 def results():
     from sklearn.metrics import roc_curve
     from results_text import load_results, METRICS, ABLATION
-    r = load_results(CV); fig, a = plt.subplots(figsize=(5, 4.4)); short = dict(rf='Random Forest', xgb='XGBoost', cnn='Dual-view 1D CNN', bi='BiLSTM (proposed)', blend='BiLSTM + XGBoost')
+    r = load_results(CV); fig, a = plt.subplots(figsize=(5, 4.4)); short = dict(rf='Random Forest', xgb='XGBoost', cnn='Dual-view 1D CNN', bi='BiLSTM (proposed)', xgbm='XGBoost + measured values', blend='Average of the last two')
     for k, lab in short.items():
         y, P = r[k]['y'], r[k]['P']; fp, tp, _ = roc_curve(np.tile(y, len(P)), P.ravel())
         a.plot(fp, tp, color=COLOURS.get(k, INK), lw=2, ls='--' if k == 'blend' else '-', label=f"{lab} ({r[k]['m']['AUC']:.3f})")
-    a.plot([0, 1], [0, 1], color='#c2c2c2', lw=1); a.set_xlabel('False positive rate'); a.set_ylabel('True positive rate (recall)')
-    a.legend(title='Model (AUC)', loc='lower right', alignment='left', fontsize=10); a.set_aspect('equal'); save('fig_roc')
+    a.set_xlim(-.005, .4); a.set_ylim(.6, 1.005); a.set_xlabel('False positive rate'); a.set_ylabel('True positive rate (recall)')
+    a.legend(title='Model (AUC)', loc='center left', bbox_to_anchor=(1.02, .5), alignment='left', fontsize=10); a.set_aspect('equal'); save('fig_roc')
 
     fig, a = plt.subplots(figsize=(6.3, 3.5))
     for i, k in enumerate(COLOURS):
-        m = [r[k]['m'][q] for q in METRICS]; b = a.bar(np.arange(len(m)) + (i - 1.5) * .21, m, .19, color=COLOURS[k], label=short[k])
+        m = [r[k]['m'][q] for q in METRICS]; b = a.bar(np.arange(len(m)) + (i - 2) * .175, m, .155, color=COLOURS[k], label=short[k])
         for q, v in zip(b, m):
-            a.text(q.get_x() + q.get_width() / 2, v + .012, f'{v:.2f}'.lstrip('0'), ha='center', fontsize=7.5, color=INK)
+            a.text(q.get_x() + q.get_width() / 2, v + .012, f'{v:.2f}'.lstrip('0'), ha='center', fontsize=6.3, color=INK)
     a.set_xticks(range(len(METRICS)), METRICS); a.set_ylim(0, 1.08); a.set_ylabel('Score on unseen stars'); a.grid(axis='x', visible=False)
-    a.legend(ncol=4, loc='upper center', bbox_to_anchor=(.5, 1.16), fontsize=9.5, columnspacing=1.2, handlelength=1.1); save('fig_comparison')
+    a.legend(ncol=3, loc='upper center', bbox_to_anchor=(.5, 1.24), fontsize=9.5, columnspacing=1.2, handlelength=1.1); save('fig_comparison')
 
     fig, ax = plt.subplots(1, 3, figsize=(6.6, 2.7), sharey=True)
     for a, k in zip(ax, ('xgb', 'bi', 'blend')):
@@ -174,9 +174,16 @@ def results():
     rows = [(k, l) for k, l in ABLATION if k in r][::-1]; fig, a = plt.subplots(figsize=(6.2, .42 * len(rows) + .8)); lo = min(r[k]['auc'].min() for k, _ in rows)
     for i, (k, _) in enumerate(rows):
         s = r[k]['auc']; a.plot(s.mean(), i, 'o', ms=9, color=BLUE); a.plot([s.min(), s.max()], [i, i], color=BLUE, lw=2)
-        a.text(s.max() + .005, i, f'{s.mean():.3f}', va='center', fontsize=10)
-    a.set_yticks(range(len(rows)), [l for _, l in rows]); a.set_ylim(-.6, len(rows) - .4); a.set_xlim(lo - .02, 1); a.set_xlabel('AUC on unseen stars (dot: mean, line: range of three repeats)')
+        a.text(s.max() + .002, i, f'{s.mean():.3f}', va='center', fontsize=10)
+    a.set_yticks(range(len(rows)), [l for _, l in rows]); a.set_ylim(-.6, len(rows) - .4); a.set_xlim(lo - .01, 1.005); a.set_xlabel('AUC on unseen stars (dot: mean, line: range of three repeats)')
     a.grid(axis='y', visible=False); save('fig_ablation')
+
+    import json
+    if os.path.exists(f'{CV}/learning_curve.json'):
+        L = json.load(open(f'{CV}/learning_curve.json')); n = [q['stars'] for q in L]; fig, a = plt.subplots(figsize=(5.4, 3.2))
+        for i, (k, l, c, m) in enumerate((('bilstm', 'BiLSTM', BLUE, 'o'), ('xgb', 'XGBoost', ORANGE, 's'), ('average', 'Average', INK, '^'))):
+            a.errorbar(n, [q[k] for q in L], [q['sd'][i] for q in L], color=c, marker=m, ms=5.5, lw=2, capsize=3, elinewidth=1, label=l)
+        a.set_xscale('log'); a.set_xticks(n, [f'{q:,}' for q in n]); a.minorticks_off(); a.set_xlabel('Training stars'); a.set_ylabel('AUC on the same test stars'); a.legend(loc='lower right'); save('fig_curve')
 
 
 def _split(y):

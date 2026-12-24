@@ -4,7 +4,7 @@
     python docs/thesis/build_thesis.py     # Thesis_Report.docx + Thesis_Report.pdf
 
 The text is in thesis.md. Every number in it comes from the prediction files in
-THESIS_CV (default results/cv), so new results only need a rebuild. The cover and
+THESIS_CV (default results/cv_full), so new results only need a rebuild. The cover and
 signature pages are kept from the approved Word file.
 """
 import os, re, sys
@@ -22,7 +22,7 @@ from results_text import tables_and_text
 
 HERE = 'docs/thesis'
 TEMPLATE = 'archive/old_documents/thesisreport_final.docx'
-CV = os.environ.get('THESIS_CV', 'results/cv')
+CV = os.environ.get('THESIS_CV', 'results/cv_full')
 NAVY, STRIPE = '1F3864', 'DCE6F1'
 
 
