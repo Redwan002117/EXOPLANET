@@ -24,7 +24,7 @@ def test_example_stars_carry_the_test_scores_of_the_thesis_models():
 
 def test_examples_include_wrong_verdicts():
     wrong = [d['id'] for d in map(read, EXAMPLES) if (d['verdict']['pred'] == 'planet') != (d['label'] == 'planet')]
-    assert len(wrong) >= 10
+    assert len(EXAMPLES) == 50 and len(wrong) == 11          # the guide, the help page and the thesis name these numbers
 
 
 def test_new_star_is_scored_by_all_five_models():

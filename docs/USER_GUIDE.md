@@ -113,8 +113,8 @@ format: `K`, five digits, a dot and two digits. A score near 0.5 means the syste
 python prototype/server.py
 ```
 
-1. Open <http://localhost:8000/exoplanet_prototype.html>. Fifty example stars load by themselves. The system judged ten
-   of them wrongly, so you can see its mistakes too.
+1. Open <http://localhost:8000/exoplanet_prototype.html>. Fifty example stars load by themselves. The system judged
+   eleven of them wrongly. That is far more than its usual 4 in 100, because ten mistakes were added on purpose.
 2. Click a star to see its light curve, the score of each model, Grad-CAM, attention and SHAP charts.
 3. To analyse another Kepler star, type its KOI number, for example `K00755.01`. The server downloads the light curve
    from NASA and runs the models. The first time can take a minute or two.

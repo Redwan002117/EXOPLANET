@@ -185,7 +185,7 @@ def write_tables(data, cv):
 
 
 def choose(per_group=10, seed=0):
-    """Example stars: 40 random ones, half planets, and 10 that the average got wrong."""
+    """Example stars: 40 random ones, half planets (one happens to be a mistake), and 10 that the average got wrong."""
     s = known(); avg = (s.bilstm + s.xgboost_measured) / 2; wrong = (avg >= .5) != (s.planet == 1); rng = np.random.default_rng(seed)
     pick = lambda m, n: list(rng.choice(s.index[m], n, replace=False))
     return pick(s.planet == 1, 2 * per_group) + pick(s.planet == 0, 2 * per_group) + pick(wrong & (s.planet == 1), per_group // 2) + pick(wrong & (s.planet == 0), per_group // 2)
@@ -194,7 +194,6 @@ def choose(per_group=10, seed=0):
 def write(d):
     os.makedirs(STARS, exist_ok=True); path = f"{STARS}/{d['id']}.json"
     json.dump(d, open(path + '.tmp', 'w', encoding='utf8'), separators=(',', ':'), allow_nan=False); os.replace(path + '.tmp', path)
-
 
 
 def single_file():
