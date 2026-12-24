@@ -56,7 +56,7 @@
 
   /* ── NASA fetch ── */
   .fetch-row{display:flex;gap:5px;}
-  .fetch-input{
+  .fetch-input{min-width:0;
     flex:1;background:var(--surface2);border:1px solid var(--border);
     border-radius:7px;padding:7px 9px;color:var(--text);font-size:12px;
     outline:none;transition:border-color 0.15s;
@@ -156,8 +156,17 @@
     display:flex;align-items:center;gap:6px;
   }
 
-  /* Light curve canvas */
-  canvas{display:block;width:100%;}
+  .detail-grid{display:none;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:14px;}
+  .plot{position:relative;background:#f8fafc;font-size:11px;color:var(--muted);}
+  .plot-area{position:absolute;top:0;bottom:20px;}
+  .plot-area svg{display:block;width:100%;height:100%;overflow:visible;}
+  .plot-area path{fill:none;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round;}
+  .plot-x{position:absolute;top:100%;margin-top:3px;transform:translateX(-50%);white-space:nowrap;}
+  .plot-y{position:absolute;right:100%;margin-right:6px;transform:translateY(-50%);white-space:nowrap;}
+  .plot-empty{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;}
+  .plot-tip{display:none;position:absolute;top:6px;pointer-events:none;background:#0f172a;color:#fff;font-size:11px;line-height:1.45;padding:4px 8px;border-radius:5px;white-space:nowrap;z-index:2;}
+  .detail-title{font-size:11px;font-weight:600;margin-bottom:4px;}
+  .detail-note{grid-column:1/-1;font-size:11px;color:var(--muted);line-height:1.5;}
   .gradcam-scale{display:flex;align-items:center;gap:7px;margin-top:7px;font-size:10px;color:var(--muted);}
   .gradcam-bar{flex:1;height:6px;border-radius:3px;
     background:linear-gradient(90deg,transparent,rgba(239,68,68,0.25),rgba(239,68,68,0.7),#f97316);}
@@ -193,7 +202,7 @@
 
   /* Per-star prediction column */
   .pred-cell{text-align:center;}
-  .pred-pill{
+  .pred-pill{white-space:nowrap;
     display:inline-flex;align-items:center;gap:4px;
     padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;
   }
@@ -465,6 +474,24 @@
     background:rgba(8,145,178,0.06);border:1px solid rgba(8,145,178,0.2);
     border-radius:7px;padding:7px 12px;line-height:1.6;
   }
+
+  /* ── Phone: star list on top, results below ── */
+  @media(max-width:760px){
+    .main{flex-direction:column;height:auto;overflow:visible;}
+    .sidebar{width:auto;min-width:0;border-right:0;border-bottom:1px solid var(--border);}
+    .sidebar .drop-zone{padding:10px;}
+    .sidebar-scroll{flex:none;max-height:230px;}
+    .content{overflow:visible;padding:12px;min-width:0;}
+    .content > *,#resultsView > *{min-width:0;max-width:100%;}
+    .info-bar{flex-wrap:wrap;}
+    header{height:57px;padding:0 10px;gap:8px;}
+    header p{display:none;}
+    header h1{font-size:13px;line-height:1.3;}
+    .hdr-btn{white-space:nowrap;}
+    #docsView{left:0;}
+    .docs-layout{flex-direction:column;overflow-y:auto;}
+    .docs-layout > *{width:auto!important;max-width:none;overflow:visible!important;padding:16px;}
+  }
 </style>
 </head>
 <body>
@@ -483,13 +510,6 @@
     <p>Traditional ML + 1D Convolutional Deep Networks · IUBAT CSC 488 Thesis</p>
   </div>
   <div style="margin-left:auto;display:flex;align-items:center;gap:6px;">
-    <a href="https://colab.research.google.com/" target="_blank"
-       style="background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.3);
-              color:#fff;padding:4px 13px;border-radius:20px;font-size:11px;font-weight:600;
-              text-decoration:none;display:flex;align-items:center;gap:6px;">
-      <img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Colab" style="height:16px;">
-      Open Notebook
-    </a>
     <button class="hdr-btn" id="docsBtn" onclick="toggleDocs()" title="Documentation">📚 Docs</button>
     <button class="hdr-btn" id="helpBtn" onclick="openDrawer()" title="Quick Reference">? Help</button>
   </div>
@@ -509,9 +529,7 @@
           <input type="file" accept=".json" multiple onchange="onFileSelected(event)">
           <div class="drop-icon">📂</div>
           <div class="drop-text"><strong>Click or drag</strong> JSON files here</div>
-          <div class="drop-hint">Output from <strong>exoplanet_colab.ipynb</strong><br>
-            <a href="https://colab.research.google.com/" target="_blank"
-               style="color:var(--accent);font-size:10px;text-decoration:none;">↗ Open Google Colab</a></div>
+          <div class="drop-hint">Example stars load by themselves when the local server runs</div>
         </div>
       </div>
 
@@ -519,16 +537,16 @@
 
       <!-- NASA direct fetch -->
       <div>
-        <div class="sidebar-label">Fetch by ID (NASA Archive)</div>
+        <div class="sidebar-label">Analyse a Kepler star</div>
         <div class="fetch-row">
-          <input class="fetch-input" id="fetchInput" placeholder="K00755.01 or TIC 394137592"
+          <input class="fetch-input" id="fetchInput" placeholder="K00755.01" aria-label="KOI or TIC number"
                  onkeydown="if(event.key==='Enter')fetchById()">
-          <button class="fetch-btn" id="fetchBtn" onclick="fetchById()">Fetch</button>
+          <button class="fetch-btn" id="fetchBtn" onclick="fetchById()">Analyse</button>
         </div>
         <div class="fetch-status" id="fetchStatus"></div>
         <div class="fetch-hint">
-          KOI: <strong>K00755.01</strong> &nbsp;·&nbsp; TESS: <strong>TIC 394137592</strong><br>
-          Fetches live from NASA Exoplanet Archive — no server needed.
+          <strong>K00755.01</strong>: downloads the real light curve and runs the models. The first time can take a minute or two.<br>
+          <strong>TIC 394137592</strong> (TESS): NASA's values only, because the models were tested on Kepler stars.
         </div>
       </div>
 
@@ -551,32 +569,22 @@
     <!-- Welcome screen -->
     <div class="welcome" id="welcomeScreen">
       <div class="welcome-icon">🪐</div>
-      <h2>Load Colab Results to Begin</h2>
-      <p>Run <code style="background:var(--surface2);padding:2px 6px;border-radius:4px;">exoplanet_colab.ipynb</code> in Google Colab, download the JSON files, then drag them into the sidebar.</p>
+      <h2>Choose a star to begin</h2>
+      <p>Click a star on the left, or type a KOI number to analyse another Kepler star.</p>
       <div class="welcome-steps">
-        <div class="welcome-step">
-          <div class="step-num">1</div>
-          <div class="step-text"><strong>Run the Colab notebook</strong> — Cell 1 through Cell 10 processes your Kepler/TESS targets and exports one JSON per star.</div>
-        </div>
-        <div class="welcome-step">
-          <div class="step-num">2</div>
-          <div class="step-text"><strong>Download the JSON files</strong> — Cell 10 auto-downloads them, or use Cell 11 for a zip of everything.</div>
-        </div>
-        <div class="welcome-step">
-          <div class="step-num">3</div>
-          <div class="step-text"><strong>Drag the JSONs here</strong> — drop them on the sidebar upload zone. Click any star to see its full results.</div>
-        </div>
+        <div class="welcome-step"><div class="step-num">1</div>
+          <div class="step-text"><strong>Start the local server</strong>: run <code>python prototype/server.py</code> in the project folder and open <code>http://localhost:8000/exoplanet_prototype.html</code>. The example stars then load by themselves.</div></div>
+        <div class="welcome-step"><div class="step-num">2</div>
+          <div class="step-text"><strong>Without the server</strong>, drag the files from <code>results/stars/</code> into the box on the left. Analysing new stars needs the server.</div></div>
       </div>
     </div>
 
     <!-- Results view (hidden until JSON loaded) -->
-    <div id="resultsView" style="display:none;display:flex;flex-direction:column;gap:16px;">
+    <div id="resultsView" style="display:none;flex-direction:column;gap:16px;">
 
       <!-- Info bar -->
       <!-- Dataset disclaimer banner -->
-      <div id="disclaimerBanner" style="display:none;margin:0 0 0 0;padding:7px 16px;background:#fef3c7;border-bottom:1px solid #f59e0b;font-size:11px;color:#92400e;line-height:1.5;gap:8px;align-items:flex-start;flex-wrap:wrap;">
-        <strong>⚠ Small-dataset notice:</strong> Results are based on a limited curated dataset. Perfect or near-perfect scores (100% accuracy, F1) should not be interpreted as evidence of real-world generalisation — they reflect the small, homogeneous sample size. Expand the dataset and use grouped cross-validation before drawing conclusions.
-      </div>
+      <div id="disclaimerBanner" style="display:none;padding:8px 16px;border-radius:7px;font-size:12px;line-height:1.5;"></div>
       <div class="info-bar" id="infoBar">
         <div class="info-id" id="infoId">—</div>
         <div class="info-chip"><span>Mission</span><strong id="infoMission">—</strong></div>
@@ -597,7 +605,7 @@
           <span class="card-title">Star &amp; Planet Parameters</span>
           <span class="card-sub" id="starInfoSource">NASA Exoplanet Archive</span>
         </div>
-        <div class="live-note" id="liveNote">📡 Live data from NASA TAP · Synthetic light curve generated from transit parameters · Run through Colab for full ML analysis</div>
+        <div class="live-note" id="liveNote">📡 Values from NASA only. No light curve was downloaded and no model was run for this star.</div>
         <div class="star-info-grid" id="starInfoGrid"></div>
       </div>
 
@@ -607,11 +615,12 @@
           <span>📈</span>
           <span class="card-title">Phase-Folded Light Curve</span>
           <span class="card-sub" id="lcSubtitle">Kepler · 2000 pts</span>
-          <span style="font-size:11px;color:var(--red);margin-left:8px;">● Grad-CAM overlay</span>
+          <span id="overlayLabel" style="font-size:11px;color:var(--red);margin-left:8px;">● Grad-CAM overlay</span>
         </div>
         <div class="card-body" style="padding-bottom:8px;">
-          <canvas id="lcCanvas" height="160"></canvas>
-          <div class="gradcam-scale">
+          <div class="plot" id="lcPlot" role="img" aria-label="Folded light curve"></div>
+          <div class="detail-grid" id="detailGrid"></div>
+          <div class="gradcam-scale" id="gradcamScale">
             <span>CNN attention:</span>
             <div class="gradcam-bar"></div>
             <span>High (transit region)</span>
@@ -627,7 +636,7 @@
           <div class="card-header">
             <span>🏆</span>
             <span class="card-title">Model Comparison</span>
-            <span class="card-sub">Global test-set metrics · per-star prediction in last column</span>
+            <span class="card-sub">Scores on unseen stars · last column: this star</span>
           </div>
           <div class="card-body" style="padding:0 0 4px 0;overflow-x:auto;">
             <table class="model-table" id="modelTable">
@@ -640,20 +649,16 @@
                   <th class="right">Recall</th>
                   <th class="right">AUC-ROC</th>
                   <th class="right">MCC</th>
-                  <th>CV F1 ± σ</th>
+                  <th>CV F1 ± spread</th>
                   <th>F1 Score</th>
                   <th class="right">This Star</th>
                 </tr>
               </thead>
               <tbody id="modelTableBody">
-                <tr><td colspan="10" style="text-align:center;padding:20px;color:var(--muted);">No data — drop a JSON from Colab</td></tr>
+                <tr><td colspan="10" style="text-align:center;padding:20px;color:var(--muted);">No star selected</td></tr>
               </tbody>
             </table>
-            <div id="tableNote" style="font-size:10px;color:var(--muted);padding:6px 12px;">
-              <strong style="color:var(--text)">Accuracy / F1 / AUC are global model metrics</strong> — computed once on the held-out test set and are the same across all stars. <em style="color:var(--yellow)">⚠ On the small curated demonstration set (≤ 20 targets), scores of 1.000 reflect the well-separated nature of the sample and should not be interpreted as evidence of generalisation to unseen systems.</em>
-              Per-star prediction &amp; confidence are shown in the <em>This Star</em> column.
-              CV F1 = 5-fold cross-validation mean ± std.
-            </div>
+            <div id="tableNote" style="font-size:11px;color:var(--muted);padding:8px 12px;line-height:1.5;"></div>
           </div>
         </div>
 
@@ -665,15 +670,13 @@
             <div class="card-header">
               <span>🧠</span>
               <span class="card-title">DualView CNN</span>
-              <span class="card-sub" id="cnnConfText">—</span><span class="card-sub" style="margin-left:auto;font-size:9px;opacity:.6;">Val set — overall metrics</span>
+              <span class="card-sub" id="cnnConfText">—</span>
             </div>
             <div class="card-body">
               <div class="cnn-metrics" id="cnnMetrics"></div>
               <div id="cnnPredBox" style="margin-top:10px;"></div>
               <div class="gradcam-note" id="gradcamNote"></div>
-              <div style="margin-top:6px;font-size:10px;color:var(--muted);line-height:1.5;font-style:italic;">
-                ℹ Confidence = mean softmax over 7 TTA passes (noise σ=0.001). Raw softmax is not a calibrated probability — values near the decision threshold should be interpreted carefully. Optimal threshold set via Youden's J on the validation set.
-              </div>
+              <div id="cnnInfo" style="margin-top:6px;font-size:11px;color:var(--muted);line-height:1.5;"></div>
             </div>
           </div>
 
@@ -682,15 +685,13 @@
             <div class="card-header">
               <span>🔁</span>
               <span class="card-title">BiLSTM + Attention</span>
-              <span class="card-sub" id="bilstmConfText">—</span><span class="card-sub" style="margin-left:auto;font-size:9px;opacity:.6;">Val set — overall metrics</span>
+              <span class="card-sub" id="bilstmConfText">—</span>
             </div>
             <div class="card-body">
               <div class="cnn-metrics" id="bilstmMetrics"></div>
               <div id="bilstmPredBox" style="margin-top:10px;"></div>
               <div class="gradcam-note" id="bilstmNote"></div>
-              <div style="margin-top:6px;font-size:10px;color:var(--muted);line-height:1.5;font-style:italic;">
-                ℹ Bidirectional LSTM reads the phase-folded curve in both directions; a soft-attention head scores each time step and the weights double as a recurrent explainability map (like Grad-CAM, no external gradients needed). TTA confidence as above.
-              </div>
+              <div id="bilstmInfo" style="margin-top:6px;font-size:11px;color:var(--muted);line-height:1.5;"></div>
             </div>
           </div>
 
@@ -698,7 +699,7 @@
           <div class="card">
             <div class="card-header">
               <span>🔍</span>
-              <span class="card-title">SHAP — XGBoost Feature Importance</span>
+              <span class="card-title" id="shapTitle">SHAP — XGBoost Feature Importance</span>
             </div>
             <div class="card-body">
               <div class="shap-bars" id="shapBars"></div>
@@ -741,483 +742,74 @@
   <nav class="docs-nav">
     <div class="docs-nav-title">Documentation</div>
     <a href="#doc-about" onclick="docNav(this)">Overview</a>
-    <a href="#doc-quickstart" onclick="docNav(this)">Quick Start</a>
-    <div class="nav-section">Pipeline</div>
-    <a href="#doc-data" onclick="docNav(this)">Data Collection</a>
-    <a href="#doc-preprocess" onclick="docNav(this)">Preprocessing</a>
-    <a href="#doc-features" onclick="docNav(this)">Feature Extraction</a>
-    <a href="#doc-models" onclick="docNav(this)">ML Models</a>
-    <a href="#doc-cnn" onclick="docNav(this)">DualView CNN</a>
-    <a href="#doc-explainability" onclick="docNav(this)">Explainability</a>
-    <div class="nav-section">Results Guide</div>
-    <a href="#doc-results" onclick="docNav(this)">Reading Results</a>
-    <a href="#doc-metrics" onclick="docNav(this)">Metric Definitions</a>
-    <div class="nav-section">Reference</div>
-    <a href="#doc-data-sources" onclick="docNav(this)">Data Sources</a>
-    <a href="#doc-faq" onclick="docNav(this)">FAQ</a>
+    <a href="#doc-use" onclick="docNav(this)">Use the page</a>
+    <a href="#doc-models" onclick="docNav(this)">The models</a>
+    <a href="#doc-read" onclick="docNav(this)">Read a star</a>
+    <a href="#doc-metrics" onclick="docNav(this)">The scores</a>
+    <a href="#doc-limits" onclick="docNav(this)">Limits</a>
+    <a href="#doc-files" onclick="docNav(this)">Older files</a>
   </nav>
 
   <!-- Content -->
   <div class="docs-content" id="docsContent">
 
-    <h1 id="doc-about">Exoplanet Transit Detection System</h1>
-    <p class="docs-lede">
-      A machine-learning pipeline for classifying Kepler and TESS light curves as exoplanet candidates
-      or false positives. Built for <strong>IUBAT CSC 488 Thesis</strong> — combining traditional
-      ML interpretability with deep-learning accuracy.
-    </p>
-    <p>
-      The system trains nine ML models (XGBoost, Random Forest, LightGBM, and more) plus a
-      dual-view 1D convolutional neural network on phase-folded photometric light curves from
-      NASA's MAST archive. Every prediction is explained via <strong>SHAP</strong> (for the
-      ensemble) and <strong>Grad-CAM</strong> (for the CNN).
-    </p>
+    <h1 id="doc-about">Exoplanet Transit Detection</h1>
+    <p class="docs-lede">This page shows how the models of the thesis judge a star: is the regular dip in its light a planet, or a false positive such as two stars that eclipse each other?</p>
+    <p>All models were trained and tested on 4,787 Kepler stars: 1,854 with a confirmed planet and 2,933 false positives. The labels come from the NASA Exoplanet Archive.</p>
 
-    <!-- Pipeline diagram -->
-    <div class="pipeline">
-      <div class="pipe-row">
-        <div class="pipe-box blue">NASA MAST<small>Kepler / TESS</small></div>
-        <div class="pipe-arrow">→</div>
-        <div class="pipe-box blue">Phase-Fold<small>per orbital period</small></div>
-        <div class="pipe-arrow">→</div>
-        <div class="pipe-box blue">Preprocess<small>SG filter · normalize · 2000 pts</small></div>
-      </div>
-      <div class="pipe-row" style="margin-top:8px;">
-        <div style="width:130px;"></div>
-        <div class="pipe-arrow" style="transform:rotate(90deg);width:130px;">↓</div>
-        <div style="display:flex;gap:8px;margin-top:8px;">
-          <div class="pipe-box green">30 Features<small>transit shape · SNR · symmetry…</small></div>
-          <div style="display:flex;align-items:center;color:var(--muted);font-size:18px;">+</div>
-          <div class="pipe-box purple">DualViewCNN<small>global 2000pt + local 200pt</small></div>
-        </div>
-      </div>
-      <div class="pipe-row" style="margin-top:8px;">
-        <div style="width:260px;"></div>
-        <div class="pipe-arrow" style="transform:rotate(90deg);">↓</div>
-        <div style="display:flex;gap:8px;">
-          <div class="pipe-box green">9 ML Models<small>+ stacking ensemble · SHAP</small></div>
-          <div style="display:flex;align-items:center;color:var(--muted);font-size:18px;">+</div>
-          <div class="pipe-box purple">Grad-CAM<small>activation map</small></div>
-        </div>
-      </div>
-      <div class="pipe-row" style="margin-top:8px;">
-        <div style="flex:1;"></div>
-        <div class="pipe-box orange" style="margin:0 auto;">JSON Export → HTML Prototype<small>one file per star</small></div>
-        <div style="flex:1;"></div>
-      </div>
-    </div>
-
-    <!-- ── Quick Start ── -->
-    <h2 id="doc-quickstart">Quick Start</h2>
-    <div class="step-list">
-      <div class="step-item">
-        <div class="step-num2">1</div>
-        <div class="step-body">
-          <strong>Open the Colab notebook</strong>
-          <span>Upload <code>exoplanet_colab.ipynb</code> to Google Colab. Select
-          <em>Runtime → Change runtime type → T4 GPU</em> for faster CNN training.</span>
-        </div>
-      </div>
-      <div class="step-item">
-        <div class="step-num2">2</div>
-        <div class="step-body">
-          <strong>Configure your targets (Cell 3)</strong>
-          <span>Edit <code>KOI_IDS</code> with the Kepler Object of Interest IDs you want to analyse.
-          A balanced mix of confirmed planets and known false positives gives the best model.</span>
-        </div>
-      </div>
-      <div class="step-item">
-        <div class="step-num2">3</div>
-        <div class="step-body">
-          <strong>Run all cells (Cells 1–11)</strong>
-          <span>Takes ~20–40 minutes for ~100 stars on a T4 GPU. Cell 10 downloads a zip of
-          all JSON results.</span>
-        </div>
-      </div>
-      <div class="step-item">
-        <div class="step-num2">4</div>
-        <div class="step-body">
-          <strong>Load results here</strong>
-          <span>Unzip and drag all <code>.json</code> files onto the sidebar upload zone.
-          Click any star to see its full analysis.</span>
-        </div>
-      </div>
-      <div class="step-item">
-        <div class="step-num2">5</div>
-        <div class="step-body">
-          <strong>Or fetch a live star</strong>
-          <span>Use the <em>Fetch by ID</em> box (sidebar) to pull any KOI or TESS TOI
-          directly from the NASA Archive. This shows star parameters and a synthetic light
-          curve — run it through Colab for full ML analysis.</span>
-        </div>
-      </div>
-    </div>
-    <div class="callout callout-blue">
-      <strong>Minimum dataset:</strong> At least 6 stars are needed for a train/test split.
-      For reliable metrics, aim for ≥ 40 stars with a balanced planet/false-positive ratio.
-    </div>
-
-    <!-- ── Data Collection ── -->
-    <h2 id="doc-data">Data Collection</h2>
-    <p>
-      Light curves are downloaded from <strong>NASA MAST</strong> via the
-      <code>lightkurve</code> library. For each KOI, the pipeline:
-    </p>
+    <h2 id="doc-use">Use the page</h2>
     <ol>
-      <li>Resolves the KIC (Kepler Input Catalog) number from the NASA Exoplanet Archive.</li>
-      <li>Downloads all available quarters of long-cadence Kepler photometry (~29.4 min cadence).</li>
-      <li>Stitches quarters together, normalises, removes NaN values, and sigma-clips outliers (5σ).</li>
-      <li>Fetches the orbital period and archive disposition (CONFIRMED / FALSE POSITIVE) from the
-          Cumulative KOI table via TAP.</li>
-      <li>Phase-folds the light curve onto the orbital period and bins into <strong>2000 equidistant
-          phase bins</strong>.</li>
+      <li>Run <code>python prototype/server.py</code> in the project folder. The file <code>exoplanet_dashboard_single_file.html</code> needs no server for the example stars: a double-click opens it.</li>
+      <li>Open <code>http://localhost:8000/exoplanet_prototype.html</code>. Fifty example stars load by themselves. The system judged eleven of them wrongly. That is far more than its usual 4 in 100, because ten mistakes were added on purpose.</li>
+      <li>To analyse another Kepler star, type its KOI number, for example <code>K00755.01</code>. The server downloads its light curve from NASA and runs the models.</li>
     </ol>
-    <p>
-      TESS targets follow the same process using the TOI table and
-      <code>lightkurve.search_lightcurve(…, mission='TESS')</code>.
-    </p>
+    <p>For a TESS number (TIC) the page shows NASA's values only. The models were not tested on TESS stars, so they give no verdict there.</p>
 
-    <!-- ── Preprocessing ── -->
-    <h2 id="doc-preprocess">Preprocessing</h2>
-    <p>Each phase-folded light curve passes through a four-step preprocessing chain:</p>
-    <ol>
-      <li><strong>NaN interpolation</strong> — linear interpolation fills any missing cadences.</li>
-      <li><strong>Savitzky–Golay detrending</strong> — a window-51, poly-3 SG filter estimates
-          the stellar variability trend; dividing by this trend removes long-term systematics
-          while preserving the transit shape.</li>
-      <li><strong>Median normalisation</strong> — flux is divided by its median so the
-          out-of-transit baseline sits at 1.0.</li>
-      <li><strong>Resampling to 2000 points</strong> — all curves are interpolated to a
-          fixed length, enabling batch training.</li>
-    </ol>
-    <p>
-      A <strong>local view</strong> (200 points centred on phase 0.5, representing the transit)
-      is also extracted for the DualViewCNN. This zoomed view captures ingress/egress detail
-      that the global view blurs at 2000-point resolution.
-    </p>
-    <div class="callout callout-yellow">
-      <strong>Phase convention:</strong> The transit is placed at phase 0.5. The highlighted
-      green band in all light curve plots marks the expected transit window (phase 0.45–0.55).
-    </div>
-
-    <!-- ── Feature Extraction ── -->
-    <h2 id="doc-features">Feature Extraction (30 Features)</h2>
-    <p>
-      For the traditional ML models, 30 scalar features are extracted from each preprocessed
-      global light curve. These capture physical transit diagnostics used by human astronomers:
-    </p>
-    <h3>Transit Shape Features</h3>
-    <ul>
-      <li><strong>transit_depth</strong> — difference between median flux and the minimum (proxy for Rp/R☉).</li>
-      <li><strong>transit_duration</strong> — fraction of phase in transit (below 50% depth threshold).</li>
-      <li><strong>flat_fraction</strong> — fraction of in-transit points near the bottom (flat-bottom = planet, V-shape = eclipsing binary).</li>
-      <li><strong>transit_symmetry</strong> — mean absolute flux difference between ingress and egress halves.</li>
-      <li><strong>vshape_index</strong> — ratio of mean-to-min inside transit; low = flat-bottom (planet).</li>
-      <li><strong>ingress_proxy</strong> — mean slope at transit edges; steep = V-shape = binary.</li>
-      <li><strong>bottom_flatness</strong> — std of deepest 50% of in-transit points; low = true planet.</li>
-      <li><strong>ld_proxy</strong> — quadratic coefficient of polynomial fit inside transit (limb darkening proxy).</li>
-    </ul>
-    <h3>Signal Quality Features</h3>
-    <ul>
-      <li><strong>snr</strong> — transit depth / out-of-transit noise std.</li>
-      <li><strong>snr_robust</strong> — depth / (1.4826 × MAD), more robust to outliers than SNR.</li>
-      <li><strong>depth_snr</strong> — depth / overall flux std.</li>
-      <li><strong>scatter_ratio</strong> — in-transit scatter / out-of-transit scatter.</li>
-      <li><strong>oot_range</strong> — 99th–1st percentile of out-of-transit flux (stellar variability).</li>
-      <li><strong>outlier_fraction</strong> — fraction of OOT points more than 3σ from median.</li>
-    </ul>
-    <h3>False-Positive Diagnostics</h3>
-    <ul>
-      <li><strong>even_odd_diff</strong> — depth difference between first/second half of the LC (eclipsing binaries show alternating depths).</li>
-      <li><strong>secondary_depth / secondary_ratio</strong> — depth at phase 0.5±0.05 (secondary eclipse).</li>
-      <li><strong>sec03_ratio, sec07_ratio</strong> — secondary eclipses at eccentric phases 0.27–0.33 and 0.67–0.73.</li>
-      <li><strong>half_period_depth</strong> — eclipse at phase 0.0/1.0 (equal-depth EB indicator).</li>
-      <li><strong>transit_phase_shift</strong> — |phase of flux minimum − 0.5|; small = well-aligned transit.</li>
-    </ul>
-    <h3>Statistical Features</h3>
-    <ul>
-      <li><strong>centroid_skew</strong> — skewness of the flux distribution (proxy for photometric asymmetry; a high value indicates an asymmetric brightness profile, which can distinguish planetary transits from eclipsing binaries; note: this is a flux-distribution metric, not a photocenter position measurement).</li>
-      <li><strong>kurtosis</strong> — excess kurtosis (sharp transit spike → high kurtosis).</li>
-      <li><strong>std, mean, p5_p95_range</strong> — global flux statistics.</li>
-      <li><strong>fold_quality</strong> — variance of the phase-folded curve (noisy fold = higher variance).</li>
-      <li><strong>transit_count, transit_fill</strong> — number and fraction of in-transit points.</li>
-    </ul>
-
-    <!-- ── ML Models ── -->
-    <h2 id="doc-models">Traditional ML Models</h2>
-    <p>
-      Nine classifiers are trained on the 30-feature vectors. All models except tree-based ones
-      are wrapped in <code>sklearn.Pipeline</code> with <code>RobustScaler</code> for
-      scale-invariant fitting.
-    </p>
+    <h2 id="doc-models">The models</h2>
     <table class="metric-def-table">
-      <thead><tr><th>Model</th><th>Key Strength</th><th>Tuning</th></tr></thead>
+      <thead><tr><th>Model</th><th>What it reads</th></tr></thead>
       <tbody>
-        <tr><td class="mname">Logistic Regression</td><td class="mdesc">Linear baseline, fully interpretable coefficients</td><td class="mrange">C, solver</td></tr>
-        <tr><td class="mname">Decision Tree</td><td class="mdesc">Fully transparent decision rules</td><td class="mrange">max_depth</td></tr>
-        <tr><td class="mname">KNN</td><td class="mdesc">Non-parametric, no assumptions about distribution</td><td class="mrange">k, metric</td></tr>
-        <tr><td class="mname">SVM (RBF)</td><td class="mdesc">Strong non-linear margins on small datasets</td><td class="mrange">C, gamma</td></tr>
-        <tr><td class="mname">Random Forest</td><td class="mdesc">Bagging ensemble; low variance</td><td class="mrange">Optuna/RS</td></tr>
-        <tr><td class="mname">Extra Trees</td><td class="mdesc">Even more randomised splits; fast</td><td class="mrange">Optuna/RS</td></tr>
-        <tr><td class="mname">MLP</td><td class="mdesc">Learns non-linear feature interactions</td><td class="mrange">hidden layers</td></tr>
-        <tr><td class="mname">XGBoost</td><td class="mdesc">Gradient-boosted trees, SHAP-compatible</td><td class="mrange">Optuna (25 trials)</td></tr>
-        <tr><td class="mname">LightGBM</td><td class="mdesc">Faster boosting; better on larger datasets</td><td class="mrange">Optuna (25 trials)</td></tr>
+        <tr><td class="mname">Random Forest, XGBoost</td><td class="mdesc">Thirty numbers calculated from the light curve</td></tr>
+        <tr><td class="mname">XGBoost + measured values</td><td class="mdesc">The same numbers, and the size of the signal, the movement of the centre of light, and the radius and temperature of the star</td></tr>
+        <tr><td class="mname">DualView CNN</td><td class="mdesc">The whole folded orbit and a close-up of the transit</td></tr>
+        <tr><td class="mname">BiLSTM</td><td class="mdesc">Four views (all, odd and even transits, and half an orbit later) and the measured values. This is the contribution of the thesis.</td></tr>
+        <tr><td class="mname">Average</td><td class="mdesc">The mean score of the BiLSTM and XGBoost + measured values. It gives the verdict at the top of the page.</td></tr>
       </tbody>
     </table>
-    <h3>Stacking Ensemble</h3>
-    <p>
-      A <strong>StackingClassifier</strong> (scikit-learn) combines RF, ET, XGBoost, SVM, LR,
-      and LightGBM as level-1 learners. Their out-of-fold probability predictions become input
-      features for a logistic regression meta-learner. This is strictly more powerful than
-      soft-voting because the meta-learner learns <em>how much to trust each base model</em>.
-    </p>
-    <h3>Class Imbalance</h3>
-    <p>
-      <strong>SMOTE</strong> oversamples the minority class in feature space before training.
-      Tree models use <code>class_weight='balanced_subsample'</code>. XGBoost uses
-      <code>scale_pos_weight = n_negative / n_positive</code>.
-    </p>
-    <h3>Hyperparameter Tuning</h3>
-    <p>
-      XGBoost and LightGBM are tuned with <strong>Optuna Bayesian optimisation</strong>
-      (25 trials, TPE sampler, 3-fold stratified CV). Random Forest and Extra Trees use
-      <strong>RandomizedSearchCV</strong> (15 iterations).
-    </p>
-    <h3>Decision Threshold</h3>
-    <p>
-      Each model uses <strong>Youden's J statistic</strong> to find an optimal threshold:
-      <code>threshold = argmax(TPR − FPR)</code>, capped at 0.5 to prioritise recall
-      (missing a real planet is worse than a false alarm in exoplanet surveys).
-    </p>
+    <p>Five versions of each model were trained, each without one fifth of the stars. A star of the thesis is always scored by the version that never saw it. Any other star gets the average of all five.</p>
 
-    <!-- ── DualView CNN ── -->
-    <h2 id="doc-cnn">DualView 1D Convolutional Neural Network</h2>
-    <p>
-      The CNN architecture is inspired by <em>AstroNet</em>
-      (Shallue &amp; Vanderburg, 2018) with several enhancements:
-    </p>
-    <h3>Architecture</h3>
+    <h2 id="doc-read">Read a star</h2>
     <ul>
-      <li><strong>Global branch</strong> — processes the full 2000-point phase-folded LC.
-          Captures periodic context and long-range flux patterns.</li>
-      <li><strong>Local branch</strong> — processes a 200-point zoomed view centred on
-          the transit (phase 0.43–0.57). Captures fine-grained ingress/egress shape.</li>
-      <li>Each branch is a <strong>ViewEncoder</strong>: 2 strided conv blocks
-          (Conv1d → BN → GELU → MaxPool) + 2 residual blocks + final 64→128-channel conv
-          + adaptive global average pooling → 128-dim (global) or 64-dim (local) embedding.</li>
-      <li>Embeddings are concatenated (192-dim) and passed through a
-          <strong>channel attention gate</strong> (squeeze-and-excitation style) that
-          learns which embedding dimensions matter most.</li>
-      <li>Classification head: 192 → 64 → 2 (planet / non-planet) with GELU activations
-          and 0.4 dropout.</li>
-    </ul>
-    <h3>Training Details</h3>
-    <ul>
-      <li><strong>Loss:</strong> Focal Loss (γ=2, label smoothing=0.1) with class weights —
-          handles imbalanced datasets by down-weighting easy examples.</li>
-      <li><strong>Optimiser:</strong> AdamW (lr=5×10⁻⁴, weight_decay=3×10⁻⁴).</li>
-      <li><strong>Scheduler:</strong> Cosine Annealing with Warm Restarts (T₀=20 epochs).</li>
-      <li><strong>Augmentation:</strong> Gaussian noise (σ=0.003) + circular phase shift ±4%
-          + Mixup (α=0.15, 50% of batches).</li>
-      <li><strong>Early stopping:</strong> Patience=18 epochs on validation F1.</li>
-      <li><strong>TTA:</strong> 7 augmented inference passes are averaged at prediction time.</li>
-    </ul>
-    <div class="callout callout-green">
-      <strong>Adaptive capacity:</strong> For small training sets (&lt;30 samples), the network
-      automatically reduces its embedding dimensions (128→64 global, 64→32 local) to prevent
-      overfitting.
-    </div>
-
-    <!-- ── Explainability ── -->
-    <h2 id="doc-explainability">Explainability: SHAP + Grad-CAM</h2>
-    <h3>SHAP (XGBoost)</h3>
-    <p>
-      <strong>SHapley Additive exPlanations</strong> (Lundberg &amp; Lee, 2017) compute each
-      feature's contribution to a single prediction by averaging over all possible feature
-      orderings. For XGBoost, <code>TreeExplainer</code> computes exact SHAP values in
-      polynomial time.
-    </p>
-    <p>The prototype shows the top-8 SHAP features per star, sorted by |SHAP value|.
-      <span style="color:var(--accent);font-weight:600;">Blue bars</span> = feature pushed
-      the prediction toward planet;
-      <span style="color:var(--red);font-weight:600;">red bars</span> = toward non-planet.</p>
-    <h3>Grad-CAM (DualView CNN)</h3>
-    <p>
-      <strong>Gradient-weighted Class Activation Mapping</strong> (Selvaraju et al., 2017)
-      identifies which time-steps in the global light curve most influenced the CNN's decision.
-      Gradients flow back from the target class logit to the last convolutional layer (64→128
-      channels); the gradient-weighted sum of feature maps produces a 1D activation map.
-    </p>
-    <p>The red overlay on the light curve canvas shows this activation — high activation
-      inside the transit window (phase 0.45–0.55) confirms the CNN is reasoning about the
-      transit dip rather than noise elsewhere.</p>
-    <h3>Explainability Metrics</h3>
-    <ul>
-      <li><strong>SHAP Faithfulness</strong> — accuracy drop when the top-3 SHAP features are
-          masked with their median values. Positive = the explanation correctly identifies the
-          most important features.</li>
-      <li><strong>SHAP Sparsity</strong> — fraction of |SHAP| values &lt; 0.01. Higher = the
-          model uses fewer, more distinct features to decide.</li>
-      <li><strong>SHAP Consistency</strong> — mean Spearman rank correlation of feature
-          importance across all stars. Near 1.0 = the model uses the same reasoning for
-          every prediction.</li>
-      <li><strong>Grad-CAM Localization</strong> — fraction of total CNN activation inside the
-          transit window. 1.0 = perfectly focused on the transit; &lt;0.3 may indicate the CNN
-          is distracted by noise or stellar variability.</li>
+      <li><strong>Folded light curve:</strong> all orbits laid on top of each other. The transit is at phase 0.5. Dots are the measurements; the line is smoothed for the eye only. The models read the dots, never the line.</li>
+      <li><strong>Close-up:</strong> red marks the points that raised the CNN's planet score (Grad-CAM).</li>
+      <li><strong>Four views:</strong> purple marks where the BiLSTM looks (attention). Different odd and even dips, or a dip half an orbit later, point to two stars.</li>
+      <li><strong>SHAP bars:</strong> why XGBoost + measured values decided so. Blue pushes towards planet, red towards false positive.</li>
+      <li><strong>TP, TN, FP, FN:</strong> planet found, false positive caught, false alarm, planet missed. Candidates get no such mark, because NASA has not decided yet.</li>
     </ul>
 
-    <!-- ── Reading Results ── -->
-    <h2 id="doc-results">Reading the Results Prototype</h2>
-    <h3>Info Bar</h3>
-    <p>
-      Shows the KOI/TIC identifier, mission (Kepler or TESS), the <strong>archive label</strong>
-      (what NASA catalogues say) and the <strong>CNN prediction</strong> for this star.
-      An amber warning banner appears when the model disagrees with the archive.
-    </p>
-    <h3>Phase-Folded Light Curve Canvas</h3>
-    <p>
-      The blue line is the actual preprocessed, phase-folded photometric flux (from the Colab
-      JSON). The <span style="color:#ef4444;">red shading</span> is the Grad-CAM overlay —
-      regions where the CNN paid attention. The
-      <span style="color:#059669;">green band</span> at phase 0.45–0.55 marks the expected
-      transit window.
-    </p>
-    <h3>Model Comparison Table</h3>
-    <p>
-      <strong>Accuracy, Precision, Recall, F1, AUC-ROC, and MCC</strong> are
-      <em>global metrics</em> computed on the held-out test set — they are the same value
-      for every star because they describe overall model performance, not per-star performance.
-      The <strong>This Star</strong> column shows the per-star prediction and confidence
-      probability, which differs for each star.
-    </p>
-    <h3>DualView CNN Panel</h3>
-    <p>
-      Shows the same global CNN metrics plus the per-star confidence score. The
-      <strong>CNN confidence</strong> (shown as a %) is the softmax probability for the
-      "planet" class after Test-Time Augmentation (7 passes).
-    </p>
-    <h3>SHAP Feature Importance</h3>
-    <p>
-      Per-star SHAP values from XGBoost. These are computed individually for each star,
-      so they differ between stars even though the XGBoost model is the same. They show
-      <em>why this specific prediction was made</em>, not global feature importance.
-    </p>
-    <h3>Pipeline Visuals</h3>
-    <p>
-      The visuals panel contains base64-encoded plots generated by the Colab notebook:
-      the per-star light curve with Grad-CAM overlay, the per-star Grad-CAM activation
-      panel, the global SHAP summary, the CNN training curves, and the multi-model comparison
-      chart.
-    </p>
-
-    <!-- ── Metric Definitions ── -->
-    <h2 id="doc-metrics">Metric Definitions</h2>
+    <h2 id="doc-metrics">The scores</h2>
     <table class="metric-def-table">
-      <thead><tr><th>Metric</th><th>Range</th><th>Definition</th></tr></thead>
+      <thead><tr><th>Score</th><th>Meaning</th></tr></thead>
       <tbody>
-        <tr>
-          <td class="mname">Accuracy</td><td class="mrange">0 – 1</td>
-          <td class="mdesc">Fraction of all predictions that are correct: (TP+TN)/(TP+FP+FN+TN).</td>
-        </tr>
-        <tr>
-          <td class="mname">Precision</td><td class="mrange">0 – 1</td>
-          <td class="mdesc">Of all stars predicted "planet", what fraction are truly planets? TP/(TP+FP).
-          High precision = fewer false alarms.</td>
-        </tr>
-        <tr>
-          <td class="mname">Recall (Sensitivity)</td><td class="mrange">0 – 1</td>
-          <td class="mdesc">Of all true planets, what fraction did the model find? TP/(TP+FN).
-          High recall = fewer missed planets. <em>Prioritised in exoplanet search.</em></td>
-        </tr>
-        <tr>
-          <td class="mname">F1 Score</td><td class="mrange">0 – 1</td>
-          <td class="mdesc">Harmonic mean of Precision and Recall: 2·P·R/(P+R).
-          Balances both goals; used as the primary optimisation target.</td>
-        </tr>
-        <tr>
-          <td class="mname">AUC-ROC</td><td class="mrange">0.5 – 1</td>
-          <td class="mdesc">Area Under the ROC Curve. Probability that the model ranks a random
-          planet higher than a random non-planet. 0.5 = random; 1.0 = perfect.</td>
-        </tr>
-        <tr>
-          <td class="mname">MCC</td><td class="mrange">−1 – 1</td>
-          <td class="mdesc">Matthews Correlation Coefficient. Considers all four confusion matrix
-          cells; most informative for imbalanced datasets. 0 = random; 1 = perfect.</td>
-        </tr>
-        <tr>
-          <td class="mname">CV F1 ± σ</td><td class="mrange">0 – 1</td>
-          <td class="mdesc">Mean F1 across 5-fold stratified cross-validation ± standard deviation.
-          More reliable than a single train/test split for small datasets.</td>
-        </tr>
-        <tr>
-          <td class="mname">CNN Confidence</td><td class="mrange">0 – 1</td>
-          <td class="mdesc">Softmax probability for the "planet" class, averaged over 7
-          Test-Time Augmentation passes. &gt;0.5 = predicted planet (threshold may be lower
-          due to Youden's J optimisation).</td>
-        </tr>
+        <tr><td class="mname">Accuracy</td><td class="mdesc">Share of correct answers. Always answering "false positive" would give 61.3%.</td></tr>
+        <tr><td class="mname">Precision</td><td class="mdesc">Share of accepted signals that are planets</td></tr>
+        <tr><td class="mname">Recall</td><td class="mdesc">Share of planets that were found</td></tr>
+        <tr><td class="mname">F1</td><td class="mdesc">Balance of precision and recall</td></tr>
+        <tr><td class="mname">AUC-ROC</td><td class="mdesc">Chance that a planet is ranked above a false positive. 50% is guessing, 100% is perfect.</td></tr>
+        <tr><td class="mname">MCC</td><td class="mdesc">Uses all four outcomes. 0 is guessing, 1 is perfect.</td></tr>
+        <tr><td class="mname">Planet score</td><td class="mdesc">Answer of a model for one star. 50% or more means planet. It is not an exact probability.</td></tr>
       </tbody>
     </table>
 
-    <!-- ── Data Sources ── -->
-    <h2 id="doc-data-sources">Data Sources</h2>
+    <h2 id="doc-limits">Limits</h2>
     <ul>
-      <li>
-        <strong>Kepler Mission (NASA)</strong> — 4-year photometric survey of ~150,000 stars.
-        Long-cadence (~29.4 min) light curves downloaded via MAST.
-        Labels from the <em>Cumulative KOI Table</em> on the NASA Exoplanet Archive.
-      </li>
-      <li>
-        <strong>TESS Mission (NASA)</strong> — all-sky survey; 2-min and 30-min cadence.
-        Labels from the TESS Object of Interest (TOI) table.
-      </li>
-      <li>
-        <strong>lightkurve</strong> — open-source Python library for Kepler/TESS data.
-      </li>
-      <li>
-        <strong>NASA Exoplanet Archive TAP</strong> — Table Access Protocol endpoint used
-        to fetch orbital periods, transit parameters, and archive dispositions at runtime.
-      </li>
+      <li>The models were tested on periods of 0.5 to 100 days and clear signals only. The page warns when a star lies outside this range.</li>
+      <li>Some of NASA's labels were made with tests similar to the inputs of the models. A high score therefore partly means agreement with NASA.</li>
+      <li>A verdict here is a hint for further study, not a discovery.</li>
     </ul>
 
-    <!-- ── FAQ ── -->
-    <h2 id="doc-faq">Frequently Asked Questions</h2>
-    <h3>Why are Accuracy and F1 the same for every star?</h3>
-    <p>
-      These are <em>model-level</em> metrics computed once on the test set, not per-star metrics.
-      They describe how well the model performs overall. The per-star information is the
-      confidence score and prediction in the "This Star" column.
-    </p>
-    <h3>Why does the light curve look noisy or flat for some stars?</h3>
-    <p>
-      Some false positives or very shallow transits (e.g., sub-Mercury planets) have extremely
-      small transit depths (&lt;100 ppm), which may appear as a nearly flat line after normalisation.
-      The Grad-CAM activation pattern is more informative than the raw flux in these cases.
-    </p>
-    <h3>What does a Grad-CAM localization score near 0 mean?</h3>
-    <p>
-      It means the CNN focused its attention <em>outside</em> the transit window — possibly on
-      stellar variability, instrumental artefacts, or secondary eclipses. This can indicate a
-      false positive or a poorly phase-folded light curve.
-    </p>
-    <h3>Can I add my own CSV light curve?</h3>
-    <p>
-      Yes — the pipeline's <code>load_csv()</code> function accepts any CSV with time and flux
-      columns. Run it through Colab via <code>--mode csv</code> in <code>pipeline.py</code>,
-      or modify Cell 4 to load your file from Google Drive.
-    </p>
-    <h3>Why does the model sometimes disagree with NASA?</h3>
-    <p>
-      The model is trained on a subset of KOIs and may not generalise perfectly to all cases.
-      A mismatch can also indicate a genuinely ambiguous light curve — cases where even expert
-      astronomers disagree. Always treat ML predictions as a screening tool, not a final verdict.
-    </p>
-    <h3>What is the "Stacking Ensemble"?</h3>
-    <p>
-      A meta-learning approach where the predictions of multiple base models (RF, ET, XGBoost,
-      SVM, LR, LightGBM) are used as input features for a second-level logistic regression
-      classifier. This learns the optimal combination of base model outputs, typically
-      outperforming any individual model.
-    </p>
+    <h2 id="doc-files">Older files</h2>
+    <p>Star files made by the Colab notebook can still be dropped into the sidebar. They come from smaller runs, so the page marks them and their scores differ from the thesis.</p>
 
     <div style="height:40px;"></div>
   </div><!-- /docs-content -->
@@ -1238,27 +830,27 @@
         <table class="qref-table">
           <tr>
             <td class="qname">Archive label</td>
-            <td class="qdesc">What NASA catalogues say: Planet/Candidate or False Positive. Ground truth for model evaluation.</td>
+            <td class="qdesc">What NASA says: planet, false positive or undecided candidate.</td>
           </tr>
           <tr>
-            <td class="qname">CNN prediction</td>
-            <td class="qdesc">What the DualView CNN predicts for this star. Confidence % shown in the blue/red badge.</td>
+            <td class="qname">Predicted</td>
+            <td class="qdesc">Verdict of the average of BiLSTM and XGBoost. 50% or more means planet.</td>
           </tr>
           <tr>
             <td class="qname">Light curve</td>
-            <td class="qdesc">Actual phase-folded flux. Transit dip appears near phase 0.5 (green band). Red shading = CNN attention (Grad-CAM).</td>
+            <td class="qdesc">Real measurements, all orbits on top of each other. The transit is at phase 0.5.</td>
           </tr>
           <tr>
             <td class="qname">SHAP bars</td>
-            <td class="qdesc">Why this specific prediction was made. Blue = pushed toward planet; red = pushed toward non-planet.</td>
+            <td class="qdesc">Why XGBoost decided so. Blue pushes towards planet, red towards false positive.</td>
           </tr>
           <tr>
             <td class="qname">This Star column</td>
-            <td class="qdesc">Per-star prediction and confidence from each model. This is the only column that changes between stars.</td>
+            <td class="qdesc">Score of each model. The only column that changes between stars.</td>
           </tr>
           <tr>
             <td class="qname">Acc/F1/AUC</td>
-            <td class="qdesc">Global test-set performance of each model — same number for all stars in a run.</td>
+            <td class="qdesc">Scores of each model on unseen stars. The same for every star.</td>
           </tr>
         </table>
       </div>
@@ -1266,11 +858,10 @@
       <div class="drawer-section">
         <h4>Key Metrics at a Glance</h4>
         <table class="qref-table">
-          <tr><td class="qname">F1 Score</td><td class="qdesc">Harmonic mean of Precision &amp; Recall. Primary optimisation target.</td></tr>
+          <tr><td class="qname">F1 Score</td><td class="qdesc">Balance of precision and recall.</td></tr>
           <tr><td class="qname">AUC-ROC</td><td class="qdesc">Ranking quality. 0.5 = random; 1.0 = perfect. Threshold-independent.</td></tr>
           <tr><td class="qname">MCC</td><td class="qdesc">Most balanced metric for imbalanced datasets. 0 = random; 1 = perfect.</td></tr>
-          <tr><td class="qname">CV F1 ± σ</td><td class="qdesc">5-fold cross-validation F1 ± std. More reliable for small datasets.</td></tr>
-          <tr><td class="qname">GradCAM loc.</td><td class="qdesc">Fraction of CNN attention inside transit window. Higher = more focused.</td></tr>
+          <tr><td class="qname">CV F1 ± spread</td><td class="qdesc">Mean and spread of F1 over the repeats of the test.</td></tr>
         </table>
       </div>
 
@@ -1287,9 +878,7 @@
       <div class="drawer-section">
         <h4>Data Pipeline</h4>
         <p style="font-size:11px;color:var(--muted);line-height:1.6;">
-          NASA MAST → Phase-fold → SG detrend → Normalize → 2000 pts →
-          30 features (traditional ML) + DualViewCNN (global 2000pt + local 200pt branch) →
-          SHAP + Grad-CAM → JSON per star → this prototype.
+          Light curve from NASA → slow changes removed → folded on the period → features, four views and measured values → models → explanations → this page.
         </p>
       </div>
 
@@ -1301,6 +890,7 @@
   </div><!-- /drawer-panel -->
 </div><!-- /drawer-overlay -->
 
+<!-- packed stars -->
 <script>
 // ── State ──────────────────────────────────────────────────────────────────
 const loaded  = {};   // id → JSON data
@@ -1333,7 +923,7 @@ function loadFile(file) {
     try {
       data = JSON.parse(e.target.result);
     } catch(err) {
-      showFetchError(`JSON parse failed for ${file.name}: ${err.message}. Make sure Cell 16 of the Colab notebook ran successfully.`);
+      showFetchError(`JSON parse failed for ${file.name}: ${err.message}`);
       return;
     }
     try {
@@ -1357,6 +947,33 @@ function showFetchError(msg) {
   s.textContent = '✗ ' + msg;
 }
 
+// The verdict of the whole system. Older files hold no such verdict; for them the CNN decides.
+function verdictOf(d) {
+  return d && d.verdict ? {pred: d.verdict.pred, conf: numOrNull(d.verdict.prob)} : cnnDecision(d);
+}
+
+// ── Example stars: packed inside the single-file version, else sent by the server ──
+async function exampleStars() {
+  const packed = document.getElementById('packedStars');
+  if (packed) {
+    const bytes = Uint8Array.from(atob(packed.textContent.trim()), c => c.charCodeAt(0));
+    return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+  }
+  if (!location.protocol.startsWith('http')) return [];
+  const r = await fetch('/stars');
+  return r.ok ? r.json() : [];
+}
+
+async function loadExamples() {
+  try {
+    const stars = await exampleStars();
+    stars.forEach(d => { loaded[d.id] = d; });
+    const first = stars.find(d => d.label === 'planet' && verdictOf(d).pred === 'planet') || stars[0];     // open on a found planet
+    if (first) { rebuildList(); selectResult(first.id); }
+  } catch (err) { console.info('No example stars:', err.message); }
+}
+document.addEventListener('DOMContentLoaded', loadExamples);
+
 // ── Sidebar list ────────────────────────────────────────────────────────────
 function rebuildList() {
   const ids = Object.keys(loaded);
@@ -1371,7 +988,7 @@ function rebuildList() {
   const outcomeOf = id => {
     const d = loaded[id];
     const lbl = d.label||'unknown';
-    const pred = cnnDecision(d).pred;
+    const pred = verdictOf(d).pred;
     if (lbl==='unknown') return 'unk';
     if (pred==='unknown') return 'unk';
     const pp = pred==='planet', lp = lbl==='planet';
@@ -1406,7 +1023,7 @@ function rebuildList() {
     const dotColor = outcome !== 'unk' ? oc[outcome] : (lbl==='planet'?'var(--green)':lbl==='false_positive'?'var(--red)':'var(--yellow)');
     const outcomeTag = outcome !== 'unk'
       ? `<span style="font-size:9px;font-weight:700;color:${oc[outcome]};margin-left:3px;border:1px solid ${oc[outcome]};border-radius:3px;padding:0 3px;">${outcome}</span>` : '';
-    const f1 = d.cnn?.f1 !== undefined ? `F1 ${(d.cnn.f1*100).toFixed(0)}%` : '';
+    const f1 = d.verdict ? `score ${(d.verdict.prob*100).toFixed(0)}%` : '';
     return `<button class="result-btn" id="rb-${CSS.escape(id)}" onclick="selectResult('${id.replace(/'/g,"\'")}')">
       <div class="result-dot" style="background:${dotColor}"></div>
       <div class="result-info">
@@ -1429,7 +1046,7 @@ function selectResult(id) {
 
   // Show results view, hide welcome
   document.getElementById('welcomeScreen').style.display = 'none';
-  const db = document.getElementById('disclaimerBanner'); if (db) db.style.display = 'flex';
+  renderBanner(current);
   const rv = document.getElementById('resultsView');
   rv.style.display = 'flex';
 
@@ -1447,91 +1064,37 @@ function selectResult(id) {
   requestAnimationFrame(() => setTimeout(animateBars, 80));
 }
 
-// ── Star info — works for both live NASA fetch and Colab JSON imports ──────────
-function renderStarInfo(d) {
-  const card = document.getElementById('starInfoCard');
-  // Use star_params from Colab JSON, or top-level fields from live fetch
-  const sp = d.star_params || {};
-  const hasParams = d._liveFromNASA || Object.keys(sp).length > 0;
-  if (!hasParams) { card.style.display = 'none'; return; }
-  card.style.display = '';
-
-  // Merge: live-fetch fields live on d directly; Colab fields live on d.star_params
-  const p = d._liveFromNASA ? d : sp;
-
-  const src = document.getElementById('starInfoSource');
-  if (d._liveFromNASA) {
-    src.textContent = d.mission === 'TESS' ? 'NASA TAP · TESS TOI Table' : 'NASA TAP · Kepler Cumulative KOI Table';
-    document.getElementById('liveNote').style.display = '';
-  } else {
-    src.textContent = (p.mission||d.mission||'Kepler') === 'TESS'
-      ? 'Colab JSON · TESS TOI parameters'
-      : 'Colab JSON · Kepler Cumulative KOI parameters';
-    document.getElementById('liveNote').style.display = 'none';
-  }
-
-  function val(v, decimals, unit) {
-    if (v === null || v === undefined || (typeof v === 'number' && isNaN(v)))
-      return `<span class="si-na">Unavailable</span>`;
-    const num = typeof decimals === 'number' ? parseFloat(v).toFixed(decimals) : v;
-    const u   = unit ? `<span class="si-unit">${unit}</span>` : '';
-    return `${num}${u}`;
-  }
-
-  const disp = p.disposition || d.disposition || '';
-  const items = [
-    {label:'KOI / TOI ID',       value: val(d.id)},
-    {label:'Mission',            value: val(p.mission || d.mission)},
-    {label:'Disposition',        value: disp ? val(disp) : '<span class="si-na">Unavailable</span>'},
-    {label:'Archive Label',      value: d.label === 'planet' ? '🪐 Planet / Candidate'
-                                      : d.label === 'false_positive' ? '✗ False Positive'
-                                      : '<span class="si-na">Unknown</span>'},
-    {label:'Orbital Period',     value: val(p.period, 4, 'days')},
-    {label:'Transit Duration',   value: p.duration != null
-      ? val(d._liveFromNASA ? p.duration * 24 : p.duration, 2, 'hours')
-      : `<span class="si-na">Unavailable</span>`},
-    {label:'Transit Depth',      value: p.depth != null
-      ? val((parseFloat(p.depth) * (d._liveFromNASA ? 1e6 : 1)).toFixed(0), null, 'ppm')
-      : `<span class="si-na">Unavailable</span>`},
-    {label:'Planet Radius',      value: val(p.prad, 2, 'R⊕')},
-    {label:'Semi-major Axis',    value: val(p.sma, 4, 'AU')},
-    {label:'Equil. Temperature', value: val(p.teq, 0, 'K')},
-    {label:'Insolation Flux',    value: val(p.insol, 2, 'S⊕')},
-    {label:'Impact Parameter',   value: val(p.impact, 3)},
-    {label:'Stellar Radius',     value: val(p.srad, 3, 'R☉')},
-    {label:'Stellar Mass',       value: val(p.smass, 3, 'M☉')},
-    {label:'Stellar Teff',       value: val(p.steff, 0, 'K')},
-    {label:'Stellar log g',      value: val(p.slogg, 3, 'cgs')},
-    {label:'Stellar Magnitude',  value: val(p.mag, 3)},
-    {label:'KIC / TIC ID',       value: val(p.kepid || d.kepid)},
-    {label:'RA',                 value: val(p.ra, 5, '°')},
-    {label:'Dec',                value: val(p.dec, 5, '°')},
-    {label:'Disposition Score',  value: val(p.score, 3)},
-  ];
-
-  document.getElementById('starInfoGrid').innerHTML = items.map(({label, value}) => `
-    <div class="si-card">
-      <div class="si-label">${label}</div>
-      <div class="si-value">${value}</div>
-    </div>`).join('');
+// ── Banner: where the scores of this star come from ─────────────────────────
+function renderBanner(d) {
+  const b = document.getElementById('disclaimerBanner');
+  const text = d.final ? d.origin
+    : d._liveFromNASA ? ''
+    : 'This file was not made with the final models of the thesis. Its scores come from a small run and are not the results of the thesis.';
+  b.textContent = text;
+  b.style.display = text ? 'block' : 'none';
+  b.style.background = d.final ? '#eff6ff' : '#fef3c7';
+  b.style.border = `1px solid ${d.final ? '#bfdbfe' : '#f59e0b'}`;
+  b.style.color = d.final ? '#1e3a8a' : '#92400e';
 }
 
 // ── Info bar ─────────────────────────────────────────────────────────────────
 function renderInfoBar(d) {
   document.getElementById('infoId').textContent = d.id;
   document.getElementById('infoMission').textContent = d.mission || '?';
-  document.getElementById('infoPoints').textContent = (d.nPoints||2000).toLocaleString();
+  document.getElementById('infoPoints').textContent = d._liveFromNASA ? '—' : (d.nPoints||2000).toLocaleString();
 
   const lbl  = d.label      || 'unknown';
-  const pred = cnnDecision(d).pred;
+  const verdict = verdictOf(d);
+  const pred = verdict.pred;
 
   const lblBadge = document.getElementById('labelBadge');
-  lblBadge.textContent  = lbl === 'planet' ? '🪐 True: Planet' : lbl === 'false_positive' ? '✗ True: False Positive' : '? True: Unknown';
+  lblBadge.textContent  = lbl === 'planet' ? '🪐 NASA: Planet' : lbl === 'false_positive' ? '✗ NASA: False Positive' : (d.star_params?.disposition || d.disposition) === 'CANDIDATE' ? '? NASA: Candidate, undecided' : '? NASA: Unknown';
   lblBadge.className    = 'label-badge ' + (lbl==='planet'?'badge-planet':lbl==='false_positive'?'badge-fp':'badge-unk');
 
   const predBadge = document.getElementById('predBadge');
   const predPlanet = pred === 'planet';
   predBadge.textContent = predPlanet ? '→ Predicted: Planet' : pred === 'false' ? '→ Predicted: Non-planet' : '→ Predicted: ?';
+  if (verdict.conf !== null && d.verdict) predBadge.textContent += ` (score ${(verdict.conf*100).toFixed(1)}%)`;
   predBadge.className   = 'label-badge ' + (predPlanet?'badge-planet':pred==='false'?'badge-fp':'badge-unk');
   predBadge.style.marginLeft = '0';
 
@@ -1565,156 +1128,135 @@ function renderInfoBar(d) {
     const predLbl = predPlanet ? 'planet (positive)' : 'non-planet (negative)';
     document.getElementById('mismatchDetail').textContent =
       outcome === 'FN'
-        ? `False Negative — archive labels this as a ${archLbl} but model predicted ${predLbl}. Check: shallow transit, noisy LC, or insufficient training examples.`
-        : `False Positive — archive labels this as a ${archLbl} but model predicted ${predLbl}. Check: eclipsing binary, stellar variability, or instrumental artifact.`;
+        ? `False Negative — archive labels this as a ${archLbl} but model predicted ${predLbl}. Compare the scores of the single models below: do they all disagree with NASA?`
+        : `False alarm — archive labels this as a ${archLbl} but model predicted ${predLbl}. Compare the scores of the single models and the odd, even and secondary views below.`;
   }
 }
 
 // ── Light curve ──────────────────────────────────────────────────────────────
 function renderLightCurve(d) {
   document.getElementById('lcSubtitle').textContent =
-    `${d.mission||'Kepler'} · ${(d.nPoints||2000).toLocaleString()} pts (phase-folded)`;
+    d._liveFromNASA ? '' : `${d.mission||'Kepler'} · ${(d.nPoints||2000).toLocaleString()} pts (phase-folded)`;
 
-  if (d.gradcam400 && d.gradcam400.length > 0) {
-    buildLC(d.gradcam400, d, d.bilstmAttention400);
-  } else if (d.bilstmAttention400 && d.bilstmAttention400.length > 0) {
-    buildLC(d.bilstmAttention400, d, null);
-  } else if (d._liveFromNASA && d.depth > 0 && d.duration > 0) {
-    buildSyntheticLC(d);
-  } else {
-    // Fallback: flat line with small noise
-    const N = 400;
-    const raw = Array.from({length:N}, (_,i) => 1 + (Math.random()-0.5)*0.006);
-    lcData = {raw, smooth:raw, gradcam:new Array(N).fill(0), N};
+  const old = !d.final && !d._liveFromNASA;
+  document.getElementById('overlayLabel').style.display = old ? '' : 'none';
+  document.getElementById('gradcamScale').style.display = old ? '' : 'none';
+  document.getElementById('detailGrid').style.display = d.final ? 'grid' : 'none';
+
+  if (d.final) {
+    document.getElementById('lcSubtitle').textContent = 'Brightness change over one orbit · dots: measured, line: smoothed';
+    lcData = {raw: d.flux, gradcam: [], N: d.flux.length, q: durationShare(d)};
     drawLC();
+    renderDetails(d);
+  } else if (old && d.flux400 && (d.gradcam400 || d.bilstmAttention400)) {
+    buildLC(d.gradcam400 || new Array(d.flux400.length).fill(0), d, d.bilstmAttention400);
+  } else {
+    lcData = null;                      // never draw a curve that was not measured
+    drawLC(d._liveFromNASA ? 'No light curve was downloaded for this star' : 'This file contains no light curve');
   }
-}
-
-function buildSyntheticLC(d) {
-  // Synthesise a phase-folded transit from NASA parameters
-  const N = 400;
-  const transitCenter = 0.5;           // phase 0.5
-  const transitWidth  = Math.min(d.duration / d.period, 0.12);  // duration/period, capped
-  const depth         = Math.min(d.depth, 0.3);                 // fractional
-  let seed = 99991;
-  function rng(){seed=(seed*1664525+1013904223)&0xffffffff;return(seed>>>0)/0xffffffff;}
-  const raw=[], smooth=[], gc=[];
-  for (let i=0; i<N; i++) {
-    const phase = i/N;
-    const diff  = Math.abs(phase - transitCenter);
-    const inTransit = diff < transitWidth/2;
-    const trapDepth = inTransit ? depth : 0;
-    const noise = (rng()-0.5)*2*0.003;
-    raw.push(1 - trapDepth + noise);
-    smooth.push(1 - trapDepth);
-    gc.push(inTransit ? 1.0 : 0.0);
-  }
-  lcData = {raw, smooth, gradcam:gc, N};
-  drawLC();
 }
 
 function buildLC(gc400, d, att400) {
-  const N = gc400.length;
-  const raw = [], smooth = [], gc = [], att = [];
-  const Natt = att400 && att400.length === N ? N : 0;
-
-  // Use actual flux data exported from the notebook when available
-  const flux = (d.flux400 && d.flux400.length === N) ? d.flux400 : null;
-
-  if (flux) {
-    // Real phase-folded, preprocessed flux — different for every star
-    for (let i = 0; i < N; i++) {
-      raw.push(flux[i]);
-      smooth.push(flux[i]);
-      gc.push(gc400[i]);
-      att.push(Natt ? att400[i] : (gc400.length === N ? gc400[i] : 0));
-    }
-  } else {
-    // Fallback for old JSONs that don't have flux400
-    let seed = 12345 + (d.id ? d.id.charCodeAt(0) * 31 + d.id.charCodeAt(d.id.length-1) : 0);
-    function rng(){seed=(seed*1664525+1013904223)&0xffffffff;return(seed>>>0)/0xffffffff;}
-    for (let i = 0; i < N; i++) {
-      const a = gc400[i];
-      const noise = (rng()-0.5)*2*0.006;
-      const dip = a * 0.12;
-      raw.push(1.0 - dip + noise);
-      smooth.push(1.0 - dip + noise*0.15);
-      gc.push(a);
-      att.push(Natt ? att400[i] : (gc400.length === N ? gc400[i] : 0));
-    }
-  }
-  lcData = {raw, smooth, gradcam:gc, bilstmAtt:att, N};
+  const N = d.flux400.length;
+  lcData = {raw: d.flux400, q: durationShare(d), gradcam: gc400, bilstmAtt: att400 && att400.length === N ? att400 : null, N};
   drawLC();
 }
 
-function drawLC() {
-  const canvas = document.getElementById('lcCanvas');
-  const W = canvas.offsetWidth || canvas.parentElement.offsetWidth;
-  const H = 160;
-  canvas.width = W; canvas.height = H;
-  const ctx = canvas.getContext('2d');
+// Share of the orbit that the transit fills; 1% when NASA gives no values.
+function durationShare(d) {
+  const p = d.star_params || {}, q = p.duration / 24 / p.period;
+  return q > 0 && q < .5 ? q : .01;
+}
 
-  ctx.fillStyle = '#111827'; ctx.fillRect(0,0,W,H);
-
-  if (!lcData) return;
-  const {raw, smooth, gradcam, bilstmAtt, N} = lcData;
-
-  const allVals = raw;
-  const yMin = Math.min(...allVals) - 0.002;
-  const yMax = Math.max(...allVals) + 0.002;
-  const yRange = yMax - yMin || 1;
-  const toY = v => H - 10 - ((v - yMin) / yRange) * (H - 20);
-  const toX = i => (i / (N - 1)) * (W - 2) + 1;
-
-  // BiLSTM attention overlay (purple) — drawn first so Grad-CAM sits above
-  if (bilstmAtt && bilstmAtt.length === N) {
-    const attMax = Math.max(...bilstmAtt, 0.001);
-    for (let i = 0; i < N - 1; i++) {
-      if (bilstmAtt[i] > 0.05) {
-        ctx.fillStyle = `rgba(124,58,237,${(bilstmAtt[i]/attMax)*0.35})`;
-        ctx.fillRect(toX(i), 0, toX(i+1)-toX(i)+1, H);
-      }
+// Smooth line through noisy points: at every point a parabola is fitted to its neighbours
+// (Gaussian weights). Unlike a plain average this keeps the depth of a dip.
+// w = points per transit. The weights are narrow near the transit (centre c) and never wider
+// than half a transit, so that a second dip anywhere else stays visible too.
+function smoothLine(y, w, c, wrap) {
+  const n = y.length, inside = Math.max(1, w / 10), outside = Math.max(inside, Math.min(20, w / 2));
+  const at = j => y[wrap ? (j + n) % n : j < 0 ? -j : j >= n ? 2 * n - 2 - j : j];
+  return y.map((_, i) => {
+    const far = c === null ? 0 : Math.min(1, Math.max(0, Math.abs(i - c) / w - .75));
+    const sd = inside + (outside - inside) * far, r = Math.min(n - 1, Math.ceil(3 * sd));
+    let s0 = 0, s2 = 0, s4 = 0, t0 = 0, t2 = 0;
+    for (let k = -r; k <= r; k++) {
+      const g = Math.exp(-.5 * (k / sd) ** 2), v = at(i + k), kk = k * k;
+      s0 += g; s2 += g * kk; s4 += g * kk * kk; t0 += g * v; t2 += g * kk * v;
     }
-  }
-
-  // Grad-CAM overlay
-  const gcMax = Math.max(...gradcam, 0.001);
-  for (let i = 0; i < N - 1; i++) {
-    if (gradcam[i] > 0.05) {
-      ctx.fillStyle = `rgba(239,68,68,${(gradcam[i]/gcMax)*0.4})`;
-      ctx.fillRect(toX(i), 0, toX(i+1)-toX(i)+1, H);
-    }
-  }
-
-  // Grid lines
-  ctx.strokeStyle = '#1e2d47'; ctx.lineWidth = 1;
-  for (let g = 0.25; g < 1; g += 0.25) {
-    const gx = g * (W-2) + 1;
-    ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
-  }
-
-  // Raw flux (faint)
-  ctx.beginPath(); ctx.strokeStyle = 'rgba(59,130,246,0.3)'; ctx.lineWidth = 1;
-  for (let i = 0; i < N; i++) {
-    i === 0 ? ctx.moveTo(toX(i), toY(raw[i])) : ctx.lineTo(toX(i), toY(raw[i]));
-  }
-  ctx.stroke();
-
-  // Smooth
-  ctx.beginPath(); ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 1.8;
-  for (let i = 0; i < N; i++) {
-    i === 0 ? ctx.moveTo(toX(i), toY(smooth[i])) : ctx.lineTo(toX(i), toY(smooth[i]));
-  }
-  ctx.stroke();
-
-  // Axis labels
-  ctx.fillStyle = '#475569'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
-  ['0.0','0.25','0.5','0.75','1.0'].forEach((lbl,k) => {
-    ctx.fillText(lbl, (k*0.25)*(W-2)+1, H-1);
+    return (s4 * t0 - s2 * t2) / (s0 * s4 - s2 * s2);
   });
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#64748b'; ctx.font = '10px sans-serif';
-  ctx.fillText('Phase', W/2-12, H-1);
+}
+
+// Close-up with Grad-CAM, and the four views with the attention of the BiLSTM.
+function renderDetails(d) {
+  const names = {primary: 'All transits', odd: 'Odd transits', even: 'Even transits', secondary: 'Half an orbit later'};
+  const hours = d.star_params?.duration || null, period = (d.star_params?.period || 0) * 24;
+  const closeWidth = d.local.to_phase - d.local.from_phase;
+  const panels = [{title: 'Close-up, as the CNN sees it', y: d.local.flux, w: d.local.gradcam, rgb: '220,38,38', what: 'Grad-CAM',
+      per: d.local.flux.length * durationShare(d) / closeWidth, half: closeWidth * period / 2},
+    ...Object.keys(names).map(k => ({title: names[k], y: d.views[k].flux, w: d.views[k].attention, rgb: '124,58,237', what: 'Attention',
+      per: 20, half: hours ? 2.5 * hours : 0}))];                 // each view spans 5 transit durations
+  const grid = document.getElementById('detailGrid');
+  grid.innerHTML = panels.map((p, i) => `<div><div class="detail-title">${p.title}</div><div class="plot" id="detail${i}" role="img" aria-label="${p.title}"></div></div>`).join('')
+    + `<div class="detail-note"><strong>Dots</strong>: the values the models read. <strong>Line</strong>: the same values smoothed for the eye only; the models never see it.
+       <span style="color:var(--red)">Red</span>: points that raised the CNN's planet score (Grad-CAM).
+       <span style="color:var(--accent2)">Purple</span>: where the BiLSTM looks (attention). A planet has equal odd and even dips and a flat line half an orbit later.</div>`;
+  const four = panels.slice(1), all = four.flatMap(p => p.y), peak = Math.max(...four.flatMap(p => p.w));
+  panels.forEach((p, i) => drawPlot(document.getElementById('detail' + i), {
+    y: p.y, line: smoothLine(p.y, p.per, null, false), height: 150, left: 10,
+    lo: i ? Math.min(...all) : Math.min(...p.y), hi: i ? Math.max(...all) : Math.max(...p.y),     // the four views share one scale
+    shades: [{w: p.w, rgb: p.rgb, peak: i ? peak : Math.max(...p.w, .001), alpha: .3}],
+    ticks: p.half ? [-1, 0, 1].map(f => [(f * .8 + 1) / 2, f ? (f * .8 * p.half).toFixed(1) + ' h' : '0']) : [[.5, 'transit']],
+    tip: j => (p.half ? `${((j / (p.y.length - 1) * 2 - 1) * p.half).toFixed(1)} h from centre<br>` : '') + `${p.what}: ${(p.w[j] / (i ? peak : Math.max(...p.w, .001)) * 100).toFixed(0)}% of its peak`,
+  }));
+}
+
+// One plot as SVG: shading, light grid, measured dots, smooth line and a value under the mouse.
+// The drawing stretches with its box while lines, dots and text keep their size, so it is
+// sharp at every width and never has to be drawn again.
+function drawPlot(box, o) {
+  const n = o.y.length, X = i => +(i / (n - 1) * 1000).toFixed(2), Y = v => +(4 + (o.hi - v) / ((o.hi - o.lo) || 1) * 92).toFixed(2);
+  const path = (d, stroke, width) => `<path d="${d}" stroke="${stroke}" stroke-width="${width}"/>`, levels = o.levels || [];
+  const shades = o.shades.map((s, k) => {
+    const id = `${box.id}-shade${k}`;
+    return `<linearGradient id="${id}">${s.w.map((v, i) => `<stop offset="${(i / (n - 1)).toFixed(4)}" stop-color="rgb(${s.rgb})" stop-opacity="${(Math.max(0, v) / s.peak * s.alpha).toFixed(3)}"/>`).join('')}</linearGradient><rect width="1000" height="100" fill="url(#${id})"/>`;
+  }).join('');
+  box.style.height = o.height + 'px';
+  box.innerHTML = `<div class="plot-area" style="left:${o.left}px;right:10px">
+    <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">${shades}
+      ${path(o.ticks.map(([f]) => `M${f * 1000} 0V100`).join('') + levels.map(([v]) => `M0 ${Y(v)}H1000`).join(''), '#e2e8f0', 1)}
+      ${path(o.y.map((v, i) => `M${X(i)} ${Y(v)}h0`).join(''), 'rgba(71,85,105,.35)', n > 500 ? 2 : 3)}
+      ${path('M' + o.line.map((v, i) => `${X(i)} ${Y(v)}`).join('L'), '#2563eb', 2)}
+    </svg>
+    ${o.ticks.map(([f, text]) => `<span class="plot-x" style="left:${f * 100}%">${text}</span>`).join('')}
+    ${levels.map(([v, text]) => `<span class="plot-y" style="top:${Y(v)}%">${text}</span>`).join('')}
+    <div class="plot-tip"></div></div>`;
+  const area = box.firstElementChild, tip = area.lastElementChild;
+  area.onmouseleave = () => { tip.style.display = 'none'; };
+  area.onmousemove = e => {
+    const a = area.getBoundingClientRect(), f = Math.min(1, Math.max(0, (e.clientX - a.left) / a.width));
+    tip.innerHTML = o.tip(Math.round(f * (n - 1))); tip.style.display = 'block';
+    tip.style.left = Math.min(f * a.width + 10, a.width - tip.offsetWidth) + 'px';
+  };
+}
+
+function drawLC(message) {
+  const box = document.getElementById('lcPlot');
+  if (!lcData) {
+    box.style.height = '170px';
+    box.innerHTML = `<div class="plot-empty">${message || ''}</div>`;
+    return;
+  }
+  const {raw, gradcam, bilstmAtt, N, q} = lcData, line = smoothLine(raw, N * q, (N - 1) / 2, true);
+  const lo = Math.min(...raw), hi = Math.max(...raw), shades = [];
+  if (bilstmAtt) shades.push({w: bilstmAtt, rgb: '124,58,237', peak: Math.max(...bilstmAtt, .001), alpha: .3});
+  if (gradcam.length === N) shades.push({w: gradcam, rgb: '239,68,68', peak: Math.max(...gradcam, .001), alpha: .35});
+  const digits = Math.max(0, 2 - Math.floor(Math.log10((hi - lo) * 100 || 1)));
+  const pct = v => ((v - 1) * 100).toFixed(digits).replace(/^-(0(\.0*)?)$/, '$1') + '%';
+  drawPlot(box, {y: raw, line, lo, hi, shades, height: 230, left: 62,
+    levels: [hi, (hi + lo) / 2, lo].map(v => [v, pct(v)]),
+    ticks: [0, .25, .5, .75, 1].map(f => [f, f === .5 ? 'Phase 0.5 (transit)' : String(f)]),
+    tip: j => `Phase ${(j / (N - 1)).toFixed(3)}<br>Measured ${pct(raw[j])}<br>Smoothed ${pct(line[j])}`});
 }
 
 // ── Model comparison table ────────────────────────────────────────────────────
@@ -1778,9 +1320,10 @@ function renderModelTable(d) {
     document.getElementById('modelTableBody').innerHTML = `
       <tr><td colspan="10" style="padding:24px 16px; text-align:center; color:var(--muted); font-size:13px; line-height:1.7;">
         <div style="font-size:20px; margin-bottom:6px;">🔬</div>
-        <strong>ML metrics not available for live-fetched stars.</strong><br>
-        To see model comparisons, run this KOI through the Colab notebook and drop the exported JSON here.
+        <strong>No model was run for this star.</strong><br>
+        ${d.mission === 'TESS' ? 'The models were trained and tested on Kepler stars only.' : 'Start <code>python prototype/server.py</code> and analyse the star again to get a prediction.'}
       </td></tr>`;
+    document.getElementById('tableNote').textContent = '';
     return;
   }
 
@@ -1791,6 +1334,10 @@ function renderModelTable(d) {
   const modelPreds = d.model_preds || {};
 
   // Collect all normalised metrics for best-of highlighting
+  document.getElementById('tableNote').textContent = d.final
+    ? 'All columns except the last are the results of the thesis: 4,787 Kepler stars, five-fold cross-validation, repeated three times. They are the same for every star. CV F1 is the mean and spread over the three repeats. "This star" shows the planet score: 50% or more means planet. It is not an exact probability.'
+      + (d.model_preds['Random Forest'] ? '' : ' The Random Forest is not kept, so it gives no score for new stars.')
+    : 'All columns except the last describe the model as a whole and are the same for every star in one run.';
   const allNorm = [...mlModels.map(([,m]) => norm(m)), cnnMetrics, bilstmMetrics];
   // Ignore nulls so a missing metric never becomes the "best" score.
   const bestOf = key => {
@@ -1813,6 +1360,8 @@ function renderModelTable(d) {
     'MLP':                 'var(--accent)',
     'XGBoost':             'var(--accent)',
     'LightGBM':            'var(--accent)',
+    'XGBoost + measured values': 'var(--accent)',
+    'Average of BiLSTM and XGBoost': 'var(--green)',
     'Stacking Ensemble':   'var(--green)',
     'Ensemble (Voting)':   'var(--green)',
     'BiLSTM':              'var(--accent2)',
@@ -1938,7 +1487,7 @@ function renderCNN(d) {
   const conf = out.conf;
   document.getElementById('cnnConfText').textContent = conf === null
     ? 'Confidence unavailable'
-    : `Conf: ${(conf*100).toFixed(1)}% (TTA avg)`;
+    : `Planet score ${(conf*100).toFixed(1)}%`;
 
   const metrics = [
     {name:'Accuracy',  val:m.acc,        color:'#3b82f6', fmt: pct},
@@ -1967,7 +1516,7 @@ function renderCNN(d) {
   const mismatch = missed || falseAl;
 
   // Only claim Youden when a tuned threshold is actually available.
-  const thrNote = cnnThresholdIsTuned(d)
+  const thrNote = d.final ? 'The limit is fixed at 50%.' : cnnThresholdIsTuned(d)
     ? `The model uses a validation-tuned Youden's J threshold of ${(out.threshold*100).toFixed(1)}%, not a fixed 50%.`
     : 'No tuned threshold was stored for this result, so the decision falls back to 50%.';
 
@@ -1985,14 +1534,21 @@ function renderCNN(d) {
   const mismatchNote = mismatch
     ? `<div class="cnn-mismatch">⚠ ${missed
         ? 'Archive labels this as a planet but the DualView CNN predicted non-planet'
-        : 'Archive labels this as a false positive but the DualView CNN predicted a planet candidate'} — this may reflect a low confidence score or class imbalance in the training set. ${thrNote}</div>`
+        : 'Archive labels this as a false positive but the DualView CNN predicted a planet candidate'}. ${thrNote}</div>`
     : '';
 
   const noModelNote = d._liveFromNASA
-    ? `<div class="cnn-mismatch">ℹ This panel is empty because a live NASA lookup runs no model. Import a pipeline JSON, or use <em>Run pipeline</em>, to see a real DualView CNN verdict. The archive disposition above is catalogue data, not a prediction.</div>`
+    ? `<div class="cnn-mismatch">ℹ No model was run for this star. The archive disposition above is catalogue data, not a prediction.</div>`
     : '';
 
   document.getElementById('cnnPredBox').innerHTML = banner + noModelNote + mismatchNote;
+
+  document.getElementById('cnnInfo').textContent = d.final ? 'Reads only the light curve: the whole orbit and a close-up of the transit. It knows nothing about the star.' : '';
+  if (d.final) {
+    const [a, b] = d.gradcam_inside;
+    document.getElementById('gradcamNote').textContent = `${(a*100).toFixed(0)}% of the Grad-CAM importance lies inside the transit, which fills ${(b*100).toFixed(0)}% of the close-up.`;
+    return;
+  }
 
   // Grad-CAM note
   const locVal = numOrNull(d.explainability && d.explainability.gradcam_localization);
@@ -2013,7 +1569,7 @@ function renderBiLSTM(d) {
   const conf = numOrNull(d.bilstmConf);
   document.getElementById('bilstmConfText').textContent = conf === null
     ? 'Confidence unavailable'
-    : `Conf: ${(conf*100).toFixed(1)}% (TTA avg)`;
+    : `Planet score ${(conf*100).toFixed(1)}%`;
 
   const metrics = [
     {name:'Accuracy',  val:m.acc,        color:'#3b82f6', fmt: pct},
@@ -2064,10 +1620,17 @@ function renderBiLSTM(d) {
   const bMismatch = mismatch
     ? `<div class="cnn-mismatch">⚠ ${missed
         ? 'Archive labels this as a planet but BiLSTM predicted non-planet'
-        : 'Archive labels this as a false positive but BiLSTM predicted a planet candidate'} — low confidence score, transit near the phase edge, or class imbalance.</div>`
+        : 'Archive labels this as a false positive but BiLSTM predicted a planet candidate'}.</div>`
     : '';
 
   document.getElementById('bilstmPredBox').innerHTML = bBanner + bMismatch;
+
+  document.getElementById('bilstmInfo').textContent = d.final ? 'Reads the four views and the measured values: size of the signal, movement of the centre of light, radius and temperature of the star.' : '';
+  if (d.final) {
+    const [a, b] = d.attention_inside;
+    document.getElementById('bilstmNote').textContent = `${(a*100).toFixed(0)}% of the attention on the first view lies inside the transit, which fills ${(b*100).toFixed(0)}% of the view.`;
+    return;
+  }
 
   // Attention localization note
   const bLoc = numOrNull(d.explainability && d.explainability.bilstm_localization);
@@ -2081,15 +1644,16 @@ function renderBiLSTM(d) {
       })()
       : (attnArr && attnArr.length > 0
           ? 'Attention map available for this star — colourised overlay shown on the light curve above.'
-          : 'BiLSTM attention highlights the phase regions this recurrent model relied on. Drop a JSON from the Colab notebook to populate pipeline metrics.');
+          : 'BiLSTM attention highlights the phase regions this recurrent model relied on. No model was run for this star.');
 }
 
 // ── SHAP bars ─────────────────────────────────────────────────────────────────
 function renderSHAP(d) {
+  document.getElementById('shapTitle').textContent = d.final ? 'SHAP — why XGBoost + measured values decided so' : 'SHAP — XGBoost Feature Importance';
   const shap = (d.shap || []).slice(0, 8)
     .filter(f => numOrNull(f.val) !== null);
   if (shap.length === 0) {
-    document.getElementById('shapBars').innerHTML = '<div style="font-size:11px;color:var(--muted);">No SHAP data in this result.</div>';
+    document.getElementById('shapBars').innerHTML = '<div style="font-size:11px;color:var(--muted);">No SHAP values for this star.</div>';
     return;
   }
   const maxVal = Math.max(...shap.map(f => Math.abs(f.val)), 0.001);
@@ -2206,13 +1770,7 @@ function renderVisuals(d) {
   ];
 
   const hasAny = panels.some(p => d[p.key]);
-  if (!hasAny) {
-    grid.innerHTML = `<div class="vis-nodata" style="grid-column:1/-1">
-      No embedded images in this JSON. Re-run the updated Colab notebook to generate base64 plots.
-    </div>`;
-    card.style.display = '';
-    return;
-  }
+  if (!hasAny) { card.style.display = 'none'; return; }
 
   grid.innerHTML = panels.map(p => {
     const src = d[p.key];
@@ -2268,7 +1826,7 @@ async function nstedFetch(params) {
   }
   const t = text.trim();
   if (!t.startsWith('[') && !t.startsWith('{')) throw new Error('Unexpected NASA response format');
-  return JSON.parse(t);
+  return JSON.parse(t.slice(0, t.lastIndexOf(t[0] === '[' ? ']' : '}') + 1));   // NASA appends a log line after the data
 }
 
 async function fetchById() {
@@ -2278,7 +1836,7 @@ async function fetchById() {
   const btn    = document.getElementById('fetchBtn');
 
   status.className = 'fetch-status loading';
-  status.textContent = '⏳ Querying NASA Archive…';
+  status.textContent = '⏳ Asking NASA…';
   btn.disabled = true;
 
   try {
@@ -2286,12 +1844,14 @@ async function fetchById() {
     const isKOI = /^K\d{5}\.\d{2}$/i.test(raw.replace(/\s/g,''));
 
     if (!isTIC && !isKOI) {
-      throw new Error('Format not recognised. Use K00755.01 for KOI or TIC 394137592 for TESS.');
+      throw new Error('Format not recognised. Use a KOI such as K00755.01 or a TESS number such as TIC 394137592.');
     }
 
     let starData;
     if (isKOI) {
-      starData = await fetchKOI(raw.replace(/\s/g,'').toUpperCase());
+      const koi = raw.replace(/\s/g,'').toUpperCase();
+      status.textContent = `⏳ Downloading ${koi} and running the models. This can take a minute or two…`;
+      starData = await analyseKOI(koi) || await fetchKOI(koi);
     } else {
       const ticNum = raw.replace(/tic\s*/i,'').trim();
       starData = await fetchTIC(ticNum);
@@ -2303,14 +1863,27 @@ async function fetchById() {
     selectResult(id);
 
     status.className = 'fetch-status ok';
-    const dispName = starData.label==='planet'?'Planet candidate':starData.label==='false_positive'?'False positive':'Unknown';
-    status.textContent = `✓ ${id} — ${dispName} · P=${starData.period.toFixed(3)} d · Rp=${starData.prad?starData.prad.toFixed(2)+'R⊕':'?'}`;
+    status.textContent = starData.final
+      ? `✓ ${id}: ${starData.verdict.pred === 'planet' ? 'planet' : 'false positive'}, score ${(starData.verdict.prob*100).toFixed(1)}%`
+      : `✓ ${id}: NASA's values only. ` + (isTIC ? 'The models were tested on Kepler stars.' : 'For a prediction, start python prototype/server.py.');
   } catch(err) {
     status.className = 'fetch-status err';
     status.textContent = '✗ ' + err.message;
   } finally {
     btn.disabled = false;
   }
+}
+
+// The local server downloads the light curve and runs the models. Returns null when
+// the page was opened without that server; then only NASA's values can be shown.
+async function analyseKOI(koi) {
+  if (!location.protocol.startsWith('http')) return null;
+  let r;
+  try { r = await fetch('/analyze?koi=' + encodeURIComponent(koi)); } catch (err) { return null; }
+  if (!(r.headers.get('Content-Type') || '').includes('json')) return null;
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error);
+  return d;
 }
 
 async function fetchKOI(koiId) {
@@ -2323,15 +1896,14 @@ async function fetchKOI(koiId) {
   if (rows.length === 0) throw new Error(`${koiId} not found in NASA KOI table.`);
 
   const r    = rows[0];
-  const disp = (r.koi_pdisposition || '').toUpperCase();
-  const label= disp.includes('CANDIDATE') || disp.includes('CONFIRMED') ? 'planet'
-             : disp.includes('FALSE') ? 'false_positive' : 'unknown';
+  const disp = (r.koi_disposition || '').toUpperCase();     // a candidate is undecided, so it gets no label
+  const label= disp === 'CONFIRMED' ? 'planet' : disp === 'FALSE POSITIVE' ? 'false_positive' : 'unknown';
 
   return buildFetchedStar({
-    id: koiId, mission: 'Kepler', label,
-    period:   parseFloat(r.koi_period)   || 5,
-    duration: (parseFloat(r.koi_duration) || 2) / 24,
-    depth:    (parseFloat(r.koi_depth)    || 5000) / 1e6,
+    id: koiId, mission: 'Kepler', label, disposition: disp, kepid: r.kepid,
+    period:   numOrNull(r.koi_period),
+    duration: r.koi_duration != null ? r.koi_duration / 24 : null,
+    depth:    r.koi_depth != null ? r.koi_depth / 1e6 : null,
     prad:     r.koi_prad   != null ? parseFloat(r.koi_prad)   : null,
     sma:      r.koi_sma    != null ? parseFloat(r.koi_sma)    : null,
     teq:      r.koi_teq    != null ? parseFloat(r.koi_teq)    : null,
@@ -2363,14 +1935,14 @@ async function fetchTIC(ticId) {
 
   const r    = rows[0];
   const disp = (r.tfopwg_disp || '').toUpperCase();
-  const label= disp.includes('PC') || disp.includes('KP') ? 'planet'
-             : disp.includes('FP') ? 'false_positive' : 'unknown';
+  const label= ['CP', 'KP'].includes(disp) ? 'planet' : ['FP', 'FA'].includes(disp) ? 'false_positive' : 'unknown';
+  const words= {CP: 'CONFIRMED', KP: 'CONFIRMED', PC: 'CANDIDATE', APC: 'CANDIDATE', FP: 'FALSE POSITIVE', FA: 'FALSE ALARM'}[disp] || disp;
 
   return buildFetchedStar({
-    id: `TIC-${ticId}`, mission: 'TESS', label,
-    period:   parseFloat(r.pl_orbper)    || 5,
-    duration: (parseFloat(r.pl_trandurh) || 2) / 24,
-    depth:    (parseFloat(r.pl_trandep)  || 5000) / 1e6,
+    id: `TIC-${ticId}`, mission: 'TESS', label, disposition: words, kepid: ticId,
+    period:   numOrNull(r.pl_orbper),
+    duration: r.pl_trandurh != null ? r.pl_trandurh / 24 : null,
+    depth:    r.pl_trandep != null ? r.pl_trandep / 1e6 : null,
     prad:     r.pl_rade != null ? parseFloat(r.pl_rade) : null,
     sma:      null,   // not in TOI table
     teq:      null,   // not in TOI table
@@ -2387,65 +1959,9 @@ async function fetchTIC(ticId) {
   });
 }
 
+// NASA's values only: no curve, no score, nothing invented.
 function buildFetchedStar(p) {
-  const N = 2000;
-  const phase = Array.from({length:N}, (_,i) => i/N);
-
-  // Synthetic transit via batman-style trapezoid
-  const t0     = 0.5;
-  const dur    = Math.max(0.01, Math.min(0.18, (p.duration||0.08) * (p.period||5)));
-  const depth  = Math.max(1e-5, Math.min(0.5, p.depth || 0.005));
-  const impact = Math.min(0.99, Math.abs(p.impact || 0));
-  const tau    = dur * 0.12;  // ingress/egress width
-
-  const flux = phase.map(ph => {
-    const dt = Math.abs(ph - t0);
-    if (dt < dur/2 - tau) return 1 - depth;
-    if (dt < dur/2 + tau) {
-      const x = (dt - (dur/2 - tau)) / (2*tau);
-      return 1 - depth * (1 - x);
-    }
-    return 1 + (Math.random()-0.5)*0.0004;
-  });
-
-  const gradcam400 = Array.from({length:400}, (_,i) => {
-    const ph = i/400;
-    const dt = Math.abs(ph - t0);
-    return dt < dur/2 + 0.02 ? Math.max(0, 1 - dt/(dur/2+0.02)) : 0;
-  });
-
-  // Synthetic BiLSTM attention — narrow peak with a faint trailing shoulder
-  const bilstmAttention400 = Array.from({length:400}, (_,i) => {
-    const ph = i/400;
-    const dt = Math.abs(ph - t0);
-    if (dt < dur/2 + 0.01) return Math.max(0, 1 - dt/(dur/2+0.01));
-    return Math.max(0, 0.18 * Math.exp(-((dt/dur)*4) * ((dt/dur)*4)));
-  });
-
-  const disp = p.label==='planet'?'CANDIDATE':p.label==='false_positive'?'FALSE POSITIVE':'UNKNOWN';
-  // A live NASA lookup runs NO model. Confidences and decisions used to be
-  // derived from the archive label here, which just echoed the ground truth
-  // back as if it were a prediction. They are now null so the panels say
-  // "not available" and only real pipeline output produces a verdict.
-  return {
-    ...p,
-    _liveFromNASA: true,
-    disposition:   disp,
-    gradcam400,
-    bilstmAttention400,
-    nPoints: N,
-    n_train: 0, n_val: 0,
-    prediction: null,
-    cnnConf: null,
-    cnnThreshold: null,
-    bilstmConf: null,
-    bilstmThreshold: null,
-    xgbConf: null,
-    shap: [],
-    explainability: null,
-    cnn: null, xgb: null, bilstm: null, models: {},
-    model_preds: {},
-  };
+  return {...p, _liveFromNASA: true, cnn: null, bilstm: null, models: {}, model_preds: {}, shap: [], explainability: null};
 }
 
 function renderStarInfo(d) {
@@ -2465,8 +1981,8 @@ function renderStarInfo(d) {
     document.getElementById('liveNote').style.display = '';
   } else {
     src.textContent = (p.mission||d.mission||'Kepler') === 'TESS'
-      ? 'Colab JSON \u00b7 TESS TOI parameters'
-      : 'Colab JSON \u00b7 Kepler Cumulative KOI parameters';
+      ? 'NASA TESS TOI table'
+      : 'NASA Kepler KOI table';
     document.getElementById('liveNote').style.display = 'none';
   }
 
@@ -2483,7 +1999,7 @@ function renderStarInfo(d) {
     {label:'KOI / TOI ID',       value: val(d.id)},
     {label:'Mission',            value: val(p.mission || d.mission)},
     {label:'Disposition',        value: disp ? val(disp) : '<span class="si-na">Unavailable</span>'},
-    {label:'Archive Label',      value: d.label === 'planet' ? '\ud83e\ude90 Planet / Candidate'
+    {label:'Archive Label',      value: d.label === 'planet' ? '\ud83e\ude90 Planet'
                                       : d.label === 'false_positive' ? '\u2717 False Positive'
                                       : '<span class="si-na">Unknown</span>'},
     {label:'Orbital Period',     value: val(p.period, 4, 'days')},

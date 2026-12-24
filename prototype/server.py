@@ -1,81 +1,102 @@
 #!/usr/bin/env python3
 """
-Exoplanet Prototype — Local server + NASA TAP proxy
-All data processing happens in the browser. This script only:
-  1. Serves the HTML file
-  2. Forwards /nasa-proxy?url=... requests to NASA (bypasses browser CORS restriction)
+Exoplanet dashboard: local server.
 
-Usage:
-    python server.py
+    python prototype/server.py
     Then open: http://localhost:8000/exoplanet_prototype.html
+
+It answers your own computer only and does three things besides serving the page:
+  /stars                  the example stars in results/stars/
+  /analyze?koi=K00069.01  downloads a Kepler star and scores it with the thesis models
+  /nasa-proxy?url=...     forwards a lookup to the NASA Exoplanet Archive
 """
-from http.server import HTTPServer, SimpleHTTPRequestHandler
-import urllib.request, urllib.parse, os, sys
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import functools, glob, json, os, re, sys, traceback, urllib.parse, urllib.request
 
 PORT = 8000
 ALLOWED_HOST = "exoplanetarchive.ipac.caltech.edu"
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+LOCAL = {"localhost", "127.0.0.1"}
+sys.path.insert(0, os.path.join(ROOT, "src"))
 
 
 class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
-        if self.path.startswith("/nasa-proxy"):
-            self._proxy()
+        # A website that points its own name at this computer must not get answers.
+        if urllib.parse.urlsplit("//" + self.headers.get("Host", "")).hostname not in LOCAL:
+            return self.send_error(403, "Only localhost is served")
+        url = urllib.parse.urlparse(self.path)
+        params = urllib.parse.parse_qs(url.query)
+        if url.path == "/stars":
+            self._stars()
+        elif url.path == "/analyze":
+            self._analyze(params.get("koi", [""])[0].strip().upper())
+        elif url.path == "/nasa-proxy":
+            self._proxy(params.get("url", [""])[0])
         else:
             super().do_GET()
 
-    def do_OPTIONS(self):
-        self.send_response(200)
-        self._cors()
+    def _json(self, code, data):
+        body = data if isinstance(data, bytes) else json.dumps(data, allow_nan=False).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
         self.end_headers()
+        self.wfile.write(body)
 
-    def _cors(self):
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "*")
+    def _stars(self):
+        stars = []
+        for path in sorted(glob.glob(os.path.join(ROOT, "results", "stars", "*.json"))):
+            with open(path, encoding="utf8") as f:
+                stars.append(json.load(f))
+        self._json(200, stars)
 
-    def _proxy(self):
-        parsed = urllib.parse.urlparse(self.path)
-        params = urllib.parse.parse_qs(parsed.query)
-        target = params.get("url", [""])[0]
+    def _analyze(self, koi):
+        # Another website may not start downloads here through the visitor's browser.
+        if self.headers.get("Sec-Fetch-Site", "same-origin") not in ("same-origin", "none"):
+            return self._json(403, {"error": "Only the dashboard itself may ask for an analysis."})
+        if not re.fullmatch(r"K\d{5}\.\d{2}", koi):
+            return self._json(400, {"error": "Use a KOI number such as K00069.01."})
+        try:
+            import dashboard                            # loads the models, so only when needed
+        except ImportError as e:
+            return self._json(500, {"error": f"A Python package is missing ({e.name}). Run: pip install -r requirements.txt"})
+        try:
+            self._json(200, dashboard.analyse(koi))
+        except dashboard.NotFound as e:
+            self._json(404, {"error": str(e)})
+        except Exception as e:
+            traceback.print_exc()
+            self._json(502, {"error": f"The analysis of {koi} failed ({type(e).__name__}). Check the internet connection; details are in the server window."})
 
-        if not target:
-            self.send_error(400, "Missing ?url= parameter")
-            return
+    def _proxy(self, target):
         goal = urllib.parse.urlparse(target)
         if goal.scheme != "https" or goal.hostname != ALLOWED_HOST:      # exact host, not a substring
-            self.send_error(403, f"Only {ALLOWED_HOST} is proxied")
-            return
-
+            return self.send_error(403, f"Only {ALLOWED_HOST} is proxied")
         try:
-            req = urllib.request.Request(
-                target,
-                headers={"User-Agent": "ExoplanetPrototype/1.0"},
-            )
+            req = urllib.request.Request(target, headers={"User-Agent": "ExoplanetPrototype/1.0"})
             with urllib.request.urlopen(req, timeout=30) as resp:
-                data = resp.read()
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json")
-            self._cors()
-            self.end_headers()
-            self.wfile.write(data)
+                self._json(200, resp.read())
         except Exception as e:
-            self.send_error(502, f"Upstream error: {e}")
+            self.send_error(502, f"Upstream error: {type(e).__name__}")
 
     def log_message(self, fmt, *args):
-        # Only log proxy requests, suppress static file noise
         first = str(args[0]) if args else ""      # an error passes its number here
-        if "/nasa-proxy" in first:
-            print(f"  [proxy] {first[:80]}")
+        if "/nasa-proxy" in first or "/analyze" in first:
+            print(f"  {first[:80]}", flush=True)
+
+
+def make_server(port=PORT):
+    return ThreadingHTTPServer(("127.0.0.1", port), functools.partial(Handler, directory=HERE))
 
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(errors="replace")   # the banner emoji must not crash a plain console
-    os.chdir(os.path.dirname(os.path.abspath(__file__)))
-    print(f"\n  🔭  Exoplanet Prototype Server")
-    print(f"  ─────────────────────────────────────────")
+    print("\n  🔭  Exoplanet dashboard")
     print(f"  Open → http://localhost:{PORT}/exoplanet_prototype.html")
-    print(f"  Stop → Ctrl+C\n")
+    print("  Stop → Ctrl+C\n", flush=True)
     try:
-        HTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
+        make_server().serve_forever()
     except KeyboardInterrupt:
         print("\n  Server stopped.")

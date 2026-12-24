@@ -13,16 +13,17 @@ Undergraduate thesis project at IUBAT by Kaniz Fatema and Fahim Ferdous.
 Every score is measured on stars the model never saw in training. AUC is the chance that a real planet
 is ranked above a false positive: 0.5 is guessing, 1.0 is perfect.
 
-| Model | AUC, 600 stars | Accuracy |
+| Model, tested on 4,787 stars | AUC | Accuracy |
 | --- | --- | --- |
-| Average of BiLSTM and XGBoost | **0.956** | 86.8% |
-| Four-view BiLSTM (our contribution) | 0.938 | 86.2% |
-| Dual-view 1D CNN | 0.933 | 86.6% |
-| XGBoost, 30 features | 0.911 | 84.6% |
-| Random Forest, 30 features | 0.899 | 82.8% |
+| Average of BiLSTM and XGBoost + measured values | **0.992** | 96.1% |
+| XGBoost + measured values | 0.988 | 95.1% |
+| Four-view BiLSTM + measured values (our contribution) | 0.987 | 94.9% |
+| Dual-view 1D CNN, light curve only | 0.955 | 89.0% |
+| XGBoost, 30 features | 0.920 | 84.1% |
+| Random Forest, 30 features | 0.915 | 83.3% |
 
-A second experiment on **4,787 stars** is still running. XGBoost with all measured values has finished with
-an AUC of **0.988**. The other models are not complete, so that comparison is not final.
+The information matters more than the type of model. With the light curve alone, the networks clearly beat the tree
+models. With the same measured values, the BiLSTM and XGBoost cannot be separated.
 [RESULTS.md](RESULTS.md) has the details and the limits of these numbers.
 
 ## Quick start
@@ -47,13 +48,17 @@ python src/evaluate_models.py --model xgb_full --data data/small.npz --out resul
 python src/evaluate_models.py --report --out results/small
 ```
 
-See the prototype with real saved results:
+The quickest look: download and double-click
+[exoplanet_dashboard_single_file.html](prototype/exoplanet_dashboard_single_file.html). It needs no installation.
+
+To analyse other stars too, start the local server:
 
 ```powershell
 python prototype/server.py
 ```
 
-Open <http://localhost:8000/exoplanet_prototype.html> and drag files from `results/stars/` into the left sidebar.
+Open <http://localhost:8000/exoplanet_prototype.html> and click a star. To analyse another Kepler star, type its KOI
+number; the server downloads its light curve and runs the final models.
 
 ## Documentation
 
@@ -83,7 +88,8 @@ Open <http://localhost:8000/exoplanet_prototype.html> and drag files from `resul
 | `docs/` | Guides, thesis and slides |
 | `results/` | Saved predictions, reports and per-star files |
 | `tests/` | Automatic checks |
-| `saved_models/`, `logs/` | Models and records of the first 60-star run |
+| `saved_models/final/` | Models behind the thesis results, used by the web page |
+| `saved_models/`, `logs/` | Other files there: models and records of the first 60-star run |
 | `archive/` | Earlier documents and notebooks, kept for reference |
 | `data/`, `auto/` | Created on your computer by the programs; not in git |
 

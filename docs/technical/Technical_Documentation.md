@@ -9,7 +9,7 @@ How the programs work, what they read and write, and why they were built this wa
 | Data | `build_dataset.py`, `transit_views.py` | `data/*.npz` |
 | Model | `oe_bilstm.py`, `pipeline.py` | trained networks |
 | Evaluation | `evaluate_models.py`, `learning_curve.py`, `run_full.sh` | `results/<folder>/*.npz`, `report.md` |
-| Retraining | `auto_train.py` | `auto/` |
+| Retraining | `keep_training.py`, `improve.py` | `auto/` |
 | Presentation | `docs/thesis/`, `prototype/` | thesis, web page |
 
 `pipeline.py` is the command-line form of the first notebook. The evaluation uses its 30 features and its CNN; its own training results are superseded.
@@ -83,6 +83,10 @@ One bidirectional LSTM with 32 units per direction reads all four views with the
 | Augmentation | noise, reversal in time | noise |
 | Loss | cross-entropy with equal total weight per class | same |
 
+### 3.5 Variants with all information
+
+`rf_full`, `xgb_all`, `rf_all` and `cnn_full` give every sub-model the same information as the BiLSTM. In `xgb_all` and `rf_all`, each view is averaged to 20 steps. `cnn_full` (`fusion_cnn.py`) adds an encoder for the four views and the measured values to the dual-view CNN.
+
 ## 4. Evaluation
 
 - Five folds, repeated three times with different divisions. All models use the same folds.
@@ -100,33 +104,49 @@ A hash of the star number assigns every star permanently to one group:
 
 | Group | Share | Use |
 | --- | --- | --- |
-| dev | 65% | Training and search for settings |
+| dev | 65% | Training, search for settings, weights of the combined system |
 | gate | 15% | Decides whether a new model is accepted |
 | test | 20% | Reported only |
 
 | File in `auto/` | Contents |
 | --- | --- |
-| `stars.csv` | Stars used so far |
-| `study.db` | Every tested setting (Optuna) |
-| `champion.pt` | Model in use |
-| `versions/` | Every accepted model |
-| `history.jsonl` | One line per cycle |
+| `improve/study.db` | Every tested setting (Optuna) |
+| `improve/<model>.joblib` | Sub-model in use |
+| `improve/system.joblib` | Weights of the combined system |
+| `improve/history.jsonl` | One line per turn: settings tried, scores, decision |
+| `training.lock` | Prevents two trainings at the same time |
+
+Each turn continues the stored search for one sub-model. Better settings are trained again, and the result is accepted only if it wins in at least 95% of 2,000 bootstrap samples of the gate stars. A logistic regression combines the four sub-models; it learns their weights from predictions on development stars that each sub-model had not seen. The gate is used many times, so its scores become slightly optimistic. The test score is the one to quote.
+
+`auto_train.py` is the earlier version for the BiLSTM only.
 
 ## 6. Prototype
 
-The page is a single HTML file that needs no framework and reads star files dropped into it. `server.py` serves the page and forwards archive lookups. It listens on the local computer only and forwards requests to `exoplanetarchive.ipac.caltech.edu` only.
+The page is a single HTML file that needs no framework. `prototype/server.py` answers the local computer only.
+
+| Address | Answer |
+| --- | --- |
+| `/stars` | All star files in `results/stars/` |
+| `/analyze?koi=K00069.01` | Downloads the star, prepares it as in the thesis, scores and explains it (`src/dashboard.py`) |
+| `/nasa-proxy?url=...` | Forwards a request to `exoplanetarchive.ipac.caltech.edu` only |
+
+Requests that come from another website or use another host name are refused.
+
+`saved_models/final/` holds the models of the first of the three cross-validation repeats: five each of the BiLSTM, the CNN and the two XGBoost models. `stars.csv` lists which of the five never saw each star, with its saved test scores; `metrics.json` holds the scores of the thesis. A star of the thesis is scored by the one model that never saw it, any other star by the average of all five. The Random Forest is too large to keep, so it has a score for the stars of the thesis only.
 
 | Field in a star file | Contents |
 | --- | --- |
-| `id`, `mission`, `label` | Star and archive label |
-| `model_preds` | Verdict and probability of each model |
-| `cnnConf`, `cnnThreshold` | CNN probability and its threshold |
-| `flux400`, `gradcam400`, `bilstmAttention400` | Curve, Grad-CAM and attention, 400 points each |
-| `shap` | Feature contributions |
-| `models`, `cnn`, `bilstm` | Scores of each model |
-| `star_params` | Star and orbit values |
+| `id`, `label`, `origin` | Star, archive label (`unknown` for a candidate), and where the scores come from |
+| `verdict` | Average of BiLSTM and XGBoost with measured values |
+| `model_preds` | Score and verdict of each model |
+| `flux` | Folded curve, 2,000 points |
+| `local` | Close-up of the CNN with Grad-CAM |
+| `views` | The four views with the attention of the BiLSTM |
+| `shap` | Largest SHAP values of XGBoost with measured values |
+| `models`, `cnn`, `bilstm` | Scores of the models in the thesis |
+| `star_params` | NASA's values |
 
-The page shows the CNN verdict from `model_preds`; if it is missing, it compares `cnnConf` with `cnnThreshold`. The archive label is never shown as a prediction.
+To make the files again: `python src/evaluate_models.py --model oe_full --repeats 1 --save-models saved_models/final` (also `nb_cnn`, `xgb_fixed`, `xgb_full`), then `python src/dashboard.py --tables --export --single-file`. The last option writes `prototype/exoplanet_dashboard_single_file.html`: the same page with the star files compressed (gzip, base64) inside it. Run it again after every change to the page or the star files; a test checks this. Files of the Colab notebook (`flux400`, `gradcam400`) still open and are marked as older results. The archive label is never shown as a prediction.
 
 ## 7. Known limits
 

@@ -21,6 +21,9 @@ LABELS = {
     'xgb_full': 'XGBoost, repaired features + signal, centroid and star properties',
     'blend_full': 'Average of BiLSTM and XGBoost, both with everything',
     'full_no_oe': 'BiLSTM with everything except the odd/even comparison',
+    'rf_full': 'Random Forest, repaired features + signal, centroid and star properties',
+    'xgb_all': 'XGBoost, features, all measured values and the 4 views', 'rf_all': 'Extra Trees, features, all measured values and the 4 views',
+    'cnn_full': 'Dual-view CNN + the 4 views and all measured values',
     'oe_star': 'Odd-Even BiLSTM + signal and star properties',
     'xgb_star': 'XGBoost, repaired features + signal and star properties',
     'xgb_plus': 'XGBoost, repaired features + depth, period, duration',
@@ -43,17 +46,21 @@ def cnn_scale(v):
     return (v / max(abs(v.min()), 1e-6)).astype(np.float32)
 
 
-def run(name, path, repeats, threads, folds):
+def run(name, path, repeats, threads, folds, save=None):
+    """save: folder that receives the trained models of the first repeat (XGBoost and the networks)."""
     import torch
     import oe_bilstm as oe
     torch.set_num_threads(threads)
     z = np.load(path); y, views, flux = z['y'], z['views'], z['flux']
-    aug, kw = None, {}
+    aug, kw, last = None, {}, {}
     kind, _, variant = name.partition('_')
     cols = COLUMNS['full'] if name == 'full_no_oe' else COLUMNS.get(variant)
     if kind in ('xgb', 'rf'):
         if name == 'xgb_views':
             F = views.reshape(len(y), -1)
+        elif variant == 'all':
+            from tabular import everything
+            F = everything(flux, views, z['scalars'])
         else:
             from pipeline import extract_features
             feats = [extract_features(f) for f in flux]
@@ -69,11 +76,15 @@ def run(name, path, repeats, threads, folds):
         from xgboost import XGBClassifier
         def fold(tr, val, te, seed):
             idx = np.r_[tr, val]
+            if variant == 'all':                             # settings chosen on the dev stars of auto_train.py
+                from improve import START, train
+                return train(kind, START[kind], (F,), y, idx, seed, threads).predict_proba(F[te])[:, 1]
             m = (RandomForestClassifier(400, class_weight='balanced', random_state=seed, n_jobs=threads) if kind == 'rf'
                  else XGBClassifier(n_estimators=400, max_depth=5, learning_rate=0.02, subsample=0.8,
                                     colsample_bytree=0.7, min_child_weight=3, reg_lambda=2.0,
                                     random_state=seed, n_jobs=threads))
-            return m.fit(F[idx], y[idx]).predict_proba(F[te])[:, 1]
+            last['m'] = m.fit(F[idx], y[idx])
+            return m.predict_proba(F[te])[:, 1]
     else:
         if name == 'nb_cnn':
             from pipeline import DualViewCNN, extract_local_view
@@ -82,6 +93,10 @@ def run(name, path, repeats, threads, folds):
             X = (np.stack([cnn_scale(f) for f in flux])[:, None], loc[:, None])
             make, kw = DualViewCNN, dict(lr=5e-4, batch=16)
             aug = lambda *xs: [x + torch.randn_like(x) * 0.03 for x in xs]
+        elif name == 'cnn_full':
+            import fusion_cnn
+            X = fusion_cnn.inputs(flux, views, z['scalars'], z['durfrac'])
+            make, kw, aug = fusion_cnn.FusionCNN, dict(lr=1e-3, batch=64, patience=12), fusion_cnn.augment
         elif name == 'nb_bilstm':
             from pipeline import BiLSTMNet
             X = (np.stack([cnn_scale(f) for f in flux]),)
@@ -99,6 +114,7 @@ def run(name, path, repeats, threads, folds):
         def fold(tr, val, te, seed):
             torch.manual_seed(seed)
             m, _ = oe.fit(make(), X, y, tr, val, augment=aug, seed=seed, **kw)
+            last['m'] = m
             return oe.predict(m, *[x[te] for x in X])
     P, t0 = np.full((repeats, len(y)), np.nan), time.time()
     for r in range(repeats):
@@ -107,6 +123,9 @@ def run(name, path, repeats, threads, folds):
                 continue
             tr, val = train_test_split(dev, test_size=0.15, stratify=y[dev], random_state=r)
             P[r, te] = fold(tr, val, te, 100 * r + k)
+            if save and r == 0:
+                os.makedirs(save, exist_ok=True)
+                last['m'].save_model(f'{save}/{name}_{k}.ubj') if kind == 'xgb' else torch.save(last['m'].state_dict(), f'{save}/{name}_{k}.pt')
             print(f'{name} repeat {r} fold {k} auc={roc_auc_score(y[te], P[r, te]):.3f} {time.time()-t0:.0f}s', flush=True)
     os.makedirs(OUT, exist_ok=True)
     tag = '' if len(folds) == 5 else '__' + '_'.join(map(str, folds))
@@ -166,9 +185,10 @@ if __name__ == '__main__':
     ap.add_argument('--data', default='data/kepler_balanced.npz'); ap.add_argument('--out', default=OUT)
     ap.add_argument('--repeats', type=int, default=3); ap.add_argument('--threads', type=int, default=2)
     ap.add_argument('--folds', type=int, nargs='+', default=[0, 1, 2, 3, 4])
+    ap.add_argument('--save-models', metavar='FOLDER', help='keep the models of the first repeat')
     a = ap.parse_args()
     OUT = a.out
     if a.report:
         report()
     else:
-        run(a.model, a.data, a.repeats, a.threads, a.folds)
+        run(a.model, a.data, a.repeats, a.threads, a.folds, a.save_models)

@@ -56,8 +56,9 @@ are replaced.
 | `oe_full` | BiLSTM, four views and all measured values |
 | `oe_plus` | BiLSTM, four views with depth, period and duration |
 | `xgb_full`, `xgb_fixed` | XGBoost with and without the measured values |
-| `rf_fixed` | Random Forest, 30 features |
-| `nb_cnn` | Dual-view 1D CNN |
+| `rf_full`, `rf_fixed` | Random Forest with and without the measured values |
+| `xgb_all`, `rf_all` | Tree models with features, measured values and the four views |
+| `nb_cnn`, `cnn_full` | Dual-view 1D CNN; `_full` also reads the four views and measured values |
 | `primary_only`, `no_secondary`, `no_odd_even`, `full_no_oe` | BiLSTM with one part removed |
 
 Run `python src/evaluate_models.py --help` for all names. To use several processor cores, run different folds in
@@ -69,27 +70,42 @@ parts when restarted.
 ## 4. Automatic retraining
 
 ```powershell
-python src/auto_train.py
-python src/auto_train.py --status
+python src/keep_training.py
 ```
 
-One cycle reads NASA's current labels, adds new stars, continues the search for better settings, and trains a new
-BiLSTM. The new model replaces the current one only if it is at least as good on a separate group of stars. A third
-group is only reported and never used for a decision. Everything it remembers is in `auto/`.
+This runs one stage after another without further input:
 
-`run_weekly.cmd` runs one cycle and writes to `auto/weekly.log`. To start it by itself, add it in Windows Task
-Scheduler. If Python is not in `C:\Python314`, change the path in that file first.
+1. It compares every model on all stars and skips finished parts.
+2. It writes the report and the learning curve.
+3. It improves XGBoost, the Random Forest, the BiLSTM and the CNN in turn, round after round.
+
+A new version of a sub-model is used only if a test on separate stars is at least 95% sure that it is better.
+Once a week NASA's current labels are read again. The program needs `data/kepler_full.npz` from step 2, runs at low
+priority, and continues where it stopped.
+
+| To do this | Use |
+| --- | --- |
+| See what was tried | `python src/improve.py --status` |
+| Stop at the next safe point | `New-Item auto/STOP` |
+| Allow it to start again | `Remove-Item auto/STOP` |
+| Run a single round | `python src/improve.py --rounds 1` |
+
+`run_weekly.cmd` starts the same program and writes to `auto/weekly.log`. Add it to Windows Task Scheduler to
+continue after a restart of the computer; it does nothing if training is already running. If Python is not in
+`C:\Python314`, change the path in that file first.
+
+`src/auto_train.py` is the earlier version, which retrains only the BiLSTM.
 
 ## 5. Test one star
 
-This needs one finished retraining cycle.
+This needs one finished improvement round.
 
 ```powershell
-python src/auto_train.py --predict K00069.01
+python src/improve.py --predict K00069.01
 ```
 
-The answer gives the model's verdict, its score and NASA's own verdict. Use the KOI format: `K`, five digits, a dot
-and two digits. A score near 0.5 means the model is unsure.
+The answer gives the verdict of the combined system, the score of each sub-model and NASA's own verdict. Use the KOI
+format: `K`, five digits, a dot and two digits. A score near 0.5 means the system is unsure.
 
 ## 6. Use the prototype
 
@@ -97,13 +113,23 @@ and two digits. A score near 0.5 means the model is unsure.
 python prototype/server.py
 ```
 
-1. Open <http://localhost:8000/exoplanet_prototype.html>.
-2. Drag one or more files from `results/stars/` into the left sidebar.
-3. Click a star to see its light curve, model scores, Grad-CAM and SHAP charts.
+1. Open <http://localhost:8000/exoplanet_prototype.html>. Fifty example stars load by themselves. The system judged
+   eleven of them wrongly. That is far more than its usual 4 in 100, because ten mistakes were added on purpose.
+2. Click a star to see its light curve, the score of each model, Grad-CAM, attention and SHAP charts.
+3. To analyse another Kepler star, type its KOI number, for example `K00755.01`. The server downloads the light curve
+   from NASA and runs the models. The first time can take a minute or two.
 
-The search box looks up a KOI or TIC number at NASA. It shows a **simulated** curve and runs no model, so it gives
-no prediction. The included star files come from the early 60-star run and show how the page works. Their scores are
-not the results of the thesis.
+The page uses the models of the thesis, kept in `saved_models/final/`. A star of the thesis is scored by a model that
+never saw it. For a TESS number (TIC) the page shows NASA's values only, because the models were tested on Kepler stars.
+
+**Without Python or a server:** double-click `prototype/exoplanet_dashboard_single_file.html`. It is one file with the
+example stars packed inside, so you can also send it by email. Analysing new stars still needs the server.
+
+The same analysis without the page:
+
+```powershell
+python src/dashboard.py --star K00755.01
+```
 
 Press `Ctrl+C` to stop the server. It accepts connections from your own computer only.
 
@@ -131,7 +157,7 @@ Changes made in `Thesis_Report.docx` are lost at the next build, so edit `thesis
 
 | Environment variable | Meaning |
 | --- | --- |
-| `THESIS_CV` | Result folder, default `results/cv` |
+| `THESIS_CV` | Result folder, default `results/cv_full` |
 | `THESIS_DATA` | Dataset used for the figures |
 | `THESIS_NAME` | Output name, useful while the document is open in Word |
 
@@ -147,4 +173,5 @@ Changes made in `Thesis_Report.docx` are lost at the next build, so edit `thesis
 | Strange characters in the console | Run `$env:PYTHONIOENCODING = 'utf8'` first |
 | The computer is slow during training | Use a smaller `--threads` value or fewer processes |
 | Port 8000 is in use | Close the other program, or change `PORT` in `prototype/server.py` |
-| `champion.pt` not found | Run `python src/auto_train.py` once before `--predict` |
+| `system.joblib` not found | Run `python src/improve.py --rounds 1` before `--predict` |
+| `Training is already running` | Only one training can run. Stop it with `auto/STOP` first |

@@ -4,7 +4,7 @@
 
 >In this thesis we build one reproducible pipeline and use it to compare a traditional machine learning model with two deep networks on exactly the same stars. The baseline is an XGBoost classifier with thirty hand-designed features. The second model is a dual-view one-dimensional Convolutional Neural Network (1D CNN) that reads the whole orbit and a close-up of the transit. The third, our main contribution, is a small Bidirectional Long Short-Term Memory network (BiLSTM) with one shared encoder that reads four views of the same signal: all transits, only the odd ones, only the even ones, and the point half an orbit later where an eclipsing binary shows a second dip. The predictions are explained with SHAP values, Grad-CAM maps and attention weights.
 
->All models are evaluated on {N} real Kepler stars ({NP} with a confirmed planet and {NF} false positives) with five-fold cross-validation repeated three times, so every star is scored only by models that never saw it. The BiLSTM reaches an area under the ROC curve (AUC) of {bi.auc}, the 1D CNN {cnn.auc} and XGBoost {xgb.auc}. Averaging the BiLSTM and XGBoost gives the best result, {blend.auc}. {S_FPSUM} {S_ABS} The explanations agree with astronomical practice: the networks concentrate on the transit itself, and XGBoost relies on signs of a secondary eclipse.
+>All models are evaluated on {N} real Kepler stars ({NP} with a confirmed planet and {NF} false positives) with five-fold cross-validation repeated three times, so every star is scored only by models that never saw it. The BiLSTM, which also receives measured values such as the size of the signal and the movement of the centre of light, reaches an area under the ROC curve (AUC) of {bi.auc}. The 1D CNN reaches {cnn.auc} and XGBoost {xgb.auc}. {S_ABS} Averaging the BiLSTM and this XGBoost gives an AUC of {blend.auc}. {S_FPSUM} The explanations agree with astronomical practice: the networks concentrate on the transit itself and on signs of a second eclipse.
 
 >**Keywords:** exoplanet detection, transit method, Kepler, light curve classification, XGBoost, 1D convolutional neural network, bidirectional LSTM, SHAP, Grad-CAM, explainable machine learning.
 
@@ -41,7 +41,7 @@ Third, accuracy alone does not create trust. Without an explanation, an astronom
 The specific objectives of this research are as follows:
 
 - To develop a preprocessing pipeline that downloads raw light curves from the NASA archive, removes slow changes in brightness without damaging the transits, and produces phase-folded sequences of fixed length (2,000 points).
-- To build a balanced, documented dataset of confirmed planets and known false positives in which both classes pass the same selection rules and no star appears twice.
+- To build a documented dataset of confirmed planets and known false positives in which both classes pass the same selection rules and no star appears twice.
 - To extract thirty physically motivated features from each light curve and train an XGBoost classifier as an interpretable baseline, with a Random Forest as a second reference.
 - To implement a dual-view 1D CNN that reads the complete orbit and a close-up of the transit.
 - To design a BiLSTM that reads the four views used by experts (all, odd, even and secondary) through one shared encoder, and to measure what each part contributes with an ablation study.
@@ -63,11 +63,11 @@ The principal limitations of the study are the following:
 
 (i) The evaluation uses Kepler stars only. The software can read TESS light curves, but no claim is made about accuracy on TESS data.
 
-(ii) The dataset is balanced on purpose, with similar numbers of planets and false positives. In a real survey false positives are more common, so precision would be lower there at the same decision threshold.
+(ii) The dataset contains {NP} planets and {NF} false positives, which are all signals that pass the selection rules. In a real survey the share of false positives is even higher, so precision would be lower there at the same decision threshold.
 
 (iii) Weak signals with a signal-to-noise ratio below 10 are excluded. They are the hardest cases, and the reported scores do not apply to them.
 
-(iv) The labels come from the archive. Some of them were produced with the help of automated tests that also look for odd-even differences and secondary eclipses, so the models partly learn to reproduce that expert process.
+(iv) The labels come from the archive. Some of them were produced with the help of automated tests that also look for odd-even differences, secondary eclipses and movements of the centre of light, so the models partly learn to reproduce that expert process.
 
 ## 1.5 Significance of the Study
 
@@ -154,7 +154,7 @@ widths: 1.15 1.4 1.05 1.35 1.05
 | Chintarungruangchai & Jiang (2019) | Comparison of five network types, including a 2D CNN with folding | Kepler DR25 | 2D CNN with folding recommended | No comparison with feature-based models |
 | Armstrong et al. (2021) | Gaussian process and other classifiers for validation | Kepler catalogue | 50 new validated planets | Depends on catalogue features |
 | Valizadegan et al. (2022) | ExoMiner: one branch per expert diagnostic | Kepler DR25 | Precision 0.968; recall 0.974; 301 new planets | Large model with many specialised inputs |
-| This Work | XGBoost, dual-view 1D CNN and four-view BiLSTM on identical stars, with SHAP, Grad-CAM and attention | {N} Kepler stars | AUC {bi.auc} (BiLSTM), {blend.auc} (average with XGBoost) | Balanced Kepler data only; weak signals excluded |
+| This Work | XGBoost, dual-view 1D CNN and four-view BiLSTM on identical stars, with SHAP, Grad-CAM and attention | {N} Kepler stars | AUC {bi.auc} (BiLSTM), {blend.auc} (average with XGBoost) | Kepler data only; weak signals excluded |
 
 # Chapter 3. Research Methodology
 
@@ -162,7 +162,7 @@ This chapter describes the complete method. The pipeline has six stages: (1) dat
 
 ## 3.1 Research Design
 
-This study uses a quantitative, experimental design. The research questions are the following: (a) Do a 1D CNN and a BiLSTM classify Kepler transit signals better than XGBoost when all models use the same stars and the same splits? (b) Which inputs contribute most to performance: the secondary view, the comparison of odd and even transits, the measured size of the signal, or the properties of the star? (c) Do SHAP values, Grad-CAM maps and attention weights point to physically meaningful parts of the signal? A supervised binary classification paradigm is used throughout, with label 1 for confirmed planets and label 0 for known false positives.
+This study uses a quantitative, experimental design. The research questions are the following: (a) Do a 1D CNN and a BiLSTM classify Kepler transit signals better than XGBoost when all models use the same stars and the same splits? (b) Which inputs contribute most to performance: the secondary view, the comparison of odd and even transits, the measured size of the signal, the movement of the centre of light, or the properties of the star? (c) Do SHAP values, Grad-CAM maps and attention weights point to physically meaningful parts of the signal? A supervised binary classification paradigm is used throughout, with label 1 for confirmed planets and label 0 for known false positives.
 
 To answer question (b), an ablation study is carried out: one component is removed or added at a time while everything else stays the same. The stars, folds, training rules and decision threshold are identical for all variants.
 
@@ -222,6 +222,8 @@ The name centroid_skew is kept from an early version of the program. The feature
 
 The XGBoost classifier (Chen and Guestrin, 2016) uses 400 trees with a maximum depth of 5, a learning rate of 0.02, a row and column sampling ratio of 0.8 and 0.7, a minimum child weight of 3 and an L2 penalty of 2. These values were fixed before the evaluation and are the same in every fold. A Random Forest with 400 trees and the same thirty features is used as a second reference.
 
+To separate the effect of the model from the effect of its inputs, the tree models are also trained with more information. The first variant adds the eight measured values that the BiLSTM receives (Section 3.5.2). The second variant also adds the four views, each averaged to 20 steps. It uses 700 trees with a learning rate of 0.03 for XGBoost, and extremely randomised trees, a variant of the Random Forest, with 400 trees. The settings of the second variant were chosen in tests on a part of the same stars, so its scores may be slightly optimistic.
+
 ### 3.4.3 SHAP Interpretability
 
 The model is explained with SHAP TreeExplainer (Lundberg and Lee, 2017). For each star, SHAP gives every feature a value that states how much the feature moved the prediction towards planet or towards false positive. The summary plot in Chapter 4 is calculated on stars that were not used for training.
@@ -230,7 +232,7 @@ The model is explained with SHAP TreeExplainer (Lundberg and Lee, 2017). For eac
 
 ### 3.5.1 Dual-View 1D CNN
 
-The 1D CNN follows the two-view idea of AstroNet (Shallue and Vanderburg, 2018) and is implemented in PyTorch. The global branch reads the complete folded curve of 2,000 points. The local branch reads 200 points around the transit, four transit durations wide. Both branches have the same structure: three convolutional layers with 32, 64 and 128 filters, batch normalisation, GELU activation, max pooling and two residual blocks, followed by average pooling. The global branch is summarised in 128 values and the local branch in 64. An attention gate assigns a weight between 0 and 1 to each of the 192 values before the final dense layers. Table 3.2 lists the layers and Figure 3.3 shows the decision process. The network has 189,106 trainable parameters.
+The 1D CNN follows the two-view idea of AstroNet (Shallue and Vanderburg, 2018) and is implemented in PyTorch. The global branch reads the complete folded curve of 2,000 points. The local branch reads 200 points around the transit, four transit durations wide. Both branches have the same structure: three convolutional layers with 32, 64 and 128 filters, batch normalisation, GELU activation, max pooling and two residual blocks, followed by average pooling. The global branch is summarised in 128 values and the local branch in 64. An attention gate assigns a weight between 0 and 1 to each of the 192 values before the final dense layers. Table 3.2 lists the layers and Figure 3.3 shows the decision process. The network has 189,106 trainable parameters. A second version receives the same information as the BiLSTM: a small convolutional encoder reads the four views, and its output and the measured values are added before the final layers. It has 205,138 parameters.
 
 Table 3.2: Layer-by-Layer Architecture of the Dual-View 1D CNN
 widths: 1.7 1.25 1.05 2.0
@@ -255,13 +257,17 @@ The proposed model, called the Odd-Even BiLSTM in our program, imitates the way 
 
 where h(t) is the output of the BiLSTM at step t, w is a learned vector and e is the summary of the view. The classifier receives three pieces of information: the summary of the primary view (shape of the transit), the absolute difference between the summaries of the odd and even views (mismatch), and the summary of the secondary view. Because the difference is absolute, it does not matter which transit is counted as the first.
 
-The views are scaled to the same depth, so their real size is lost. Measured values are therefore added to the joined vector: the depth, period and duration of the signal; {S_CENT_IN}the radius and temperature of the star; and the size of the transiting object, which follows from the depth and the radius of the star. The size matters because the same depth can mean a planet in front of a small star or another star in front of a large one. The scaling constants are fixed in advance, so no information from the test stars is used. The complete model has only {bi.params} trainable parameters, because all views share one encoder.
+The views are scaled to the same depth, so their real size is lost. Measured values are therefore added to the joined vector: the depth, period and duration of the signal; {S_CENT_IN}the radius and temperature of the star; and the size of the transiting object, which follows from the depth and the radius of the star. The size matters because the same depth can mean a planet in front of a small star or another star in front of a large one.
+
+The movement of the centre of light is measured on the detector images. For each transit, the position of the light during the dip is compared with its position just before and after it, after the pointing drift of the telescope has been removed. The shifts are combined for each quarter, because the telescope is turned between quarters. The first number states how significant the shift is, and the second how far away its source appears to be. For 337 stars the shift could not be measured, and both numbers are set to zero.
+
+The scaling constants of all measured values are fixed in advance, so no information from the test stars is used. The complete model has only {bi.params} trainable parameters, because all views share one encoder.
 
 ![Figure 3.4: Architecture of the Proposed Four-View BiLSTM](fig_bilstm.png){5.7}
 
 ### 3.5.3 Training Configuration
 
-Both networks are trained with the AdamW optimiser and a cross-entropy loss that gives both classes the same total weight. The learning rate is 2 × 10⁻³ with batches of 32 for the BiLSTM and 5 × 10⁻⁴ with batches of 16 for the CNN. Training runs for at most 80 epochs. After each epoch the loss is measured on a validation part, 15% of the training stars, and training stops when it has not improved for 15 epochs. The weights with the lowest validation loss are kept. During training, a small amount of random noise is added to the input. For the BiLSTM, views are also reversed in time at random, because a transit looks the same when played backwards. Figure 3.5 shows a typical training run. Both losses fall together, so there is no strong overfitting.
+Both networks are trained with the AdamW optimiser and a cross-entropy loss that gives both classes the same total weight. The learning rate is 2 × 10⁻³ with batches of 32 for the BiLSTM and 5 × 10⁻⁴ with batches of 16 for the CNN. Training runs for at most 80 epochs. After each epoch the loss is measured on a validation part, 15% of the training stars, and training stops when it has not improved for 15 epochs. The second version of the CNN uses a learning rate of 10⁻³, batches of 64, and stops after 12 epochs without improvement. The weights with the lowest validation loss are kept. During training, a small amount of random noise is added to the input. For the BiLSTM, views are also reversed in time at random, because a transit looks the same when played backwards. Figure 3.5 shows a typical training run. Both losses fall together, so there is no strong overfitting. The validation loss is lower because noise and dropout are used only during training. In this run the best epoch is the last one allowed, so longer training might still bring a small gain.
 
 ![Figure 3.5: Training Curve of the BiLSTM on One Split](fig_training.png){4.9}
 
@@ -271,14 +277,14 @@ For the CNN, Grad-CAM (Selvaraju et al., 2017) is adapted to one dimension. The 
 
 ## 3.6 Model Evaluation Metrics
 
-The models are evaluated with stratified five-fold cross-validation. The stars are divided into five parts with equal class balance, and each part is used once as the test set while the other four are used for training and validation. The whole procedure is repeated three times with different random divisions. Every star therefore receives three predictions, each from a model that never saw it. Three rules protect against data leakage: each star appears only once in the dataset, the test part is never used to choose settings or to stop training, and all models use the same divisions.
+The models are evaluated with stratified five-fold cross-validation. The stars are divided into five parts with the same share of planets, and each part is used once as the test set while the other four are used for training and validation. The whole procedure is repeated three times with different random divisions. Every star therefore receives three predictions, each from a model that never saw it. Three rules protect against data leakage: each star appears only once in the dataset, the test part is never used to choose settings or to stop training, and all models use the same divisions.
 
 Table 3.3 lists the metrics. The AUC is the main metric because it does not depend on a threshold. For the other metrics a fixed threshold of 0.5 is used and is not tuned on the test data. Results are given as the mean and standard deviation over the three repetitions. To judge whether two models really differ, the difference in AUC is calculated on 2,000 bootstrap samples of the stars. If the 95% interval of the difference contains zero, the difference is not regarded as proven.
 
 Table 3.3: Evaluation Metrics
 widths: 1.1 2.7 2.2
 | Metric | Formula | Why Used |
-| Accuracy | (TP + TN) / (TP + TN + FP + FN) | Easy to understand; suitable for balanced classes |
+| Accuracy | (TP + TN) / (TP + TN + FP + FN) | Easy to understand; must be compared with the share of the larger class |
 | Precision | TP / (TP + FP) | Share of planet predictions that are correct |
 | Recall | TP / (TP + FN) | Share of real planets that are found |
 | Specificity | TN / (TN + FP) | Share of false positives that are caught |
@@ -290,7 +296,7 @@ TP and TN are correctly classified planets and false positives; FP and FN are th
 
 ## 3.7 Interactive Prototype System
 
-The thesis includes an interactive prototype in the form of a single HTML file (exoplanet_prototype.html) that runs in a web browser. The user loads the result files produced by the notebook, selects a star, and sees the folded light curve with the Grad-CAM overlay, the most important SHAP features and the scores of the models. A light curve in CSV format can also be loaded, and basic data about a star can be requested from the NASA Exoplanet Archive. A small local server (server.py) forwards these requests. The page is written in plain JavaScript, needs no external framework, and works offline once the result files are available. It is intended for demonstration and teaching.
+The thesis includes an interactive prototype in the form of a single HTML file (exoplanet_prototype.html) that runs in a web browser. The user selects a star and sees the folded light curve, the close-up with the Grad-CAM values, the four views with the attention weights, the most important SHAP values and the score of every model. The verdict is the average of the BiLSTM and XGBoost. Fifty example stars are included. The system judged eleven of them wrongly; this share is higher than in the evaluation because ten mistakes were added on purpose. The user can also enter the KOI number of another Kepler star. A small local server (server.py) then downloads its light curve, prepares it in the same way as the dataset and runs the trained models. A star of the dataset is always scored by a model that did not see it during training, and any other star by the average of the five models of one cross-validation. The page is written in plain JavaScript and needs no external framework. It is intended for demonstration and teaching.
 
 ## 3.8 System Architecture
 
@@ -298,7 +304,7 @@ The system has three loosely connected parts: the processing and training progra
 
 ### 3.8.1 Backend: Python Programs and Google Colab Notebook
 
-The backend is available in two forms. The Python programs were used for all results in this thesis. They build the dataset, train and compare the models, and draw the figures. The Google Colab notebook contains the same preprocessing and the same BiLSTM and is intended for readers who prefer to work in a browser. A further program, auto_train.py, supports continuous improvement: it adds new stars, continues the search for better settings, and replaces the current model only if the new one is at least as good on a separate group of stars. A third group of stars is never used for any decision.
+The backend is available in two forms. The Python programs were used for all results in this thesis. They build the dataset, train and compare the models, and draw the figures. The Google Colab notebook contains the same preprocessing and the same BiLSTM and is intended for readers who prefer to work in a browser. Two further programs, keep_training.py and improve.py, support continuous improvement. They read the current labels, continue the search for better settings of each model, and replace a model only if a test on a separate group of stars is at least 95% sure that the new one is better. A third group of stars is never used for any decision. No result in this thesis comes from this continued search.
 
 ### 3.8.2 Data Provider: NASA Archives
 
@@ -306,7 +312,7 @@ The NASA Exoplanet Archive (2026) provides the KOI table, with the period, trans
 
 ### 3.8.3 Frontend: Interactive HTML Prototype
 
-The prototype described in Section 3.7 reads one JSON file per star. Each file contains the folded light curve, the label, the prediction of each model, the Grad-CAM values and the SHAP values. Because the interface depends only on these files, the models can be changed without changing the interface.
+The prototype described in Section 3.7 reads one JSON file per star. Each file contains the folded light curve, the label, the prediction of each model, the Grad-CAM values, the attention weights and the SHAP values. The local server creates the same content for a new star. Because the interface depends only on these files, the models can be changed without changing the interface.
 
 ## 3.9 Description of Dataset
 
@@ -338,7 +344,7 @@ TESS observes each sector for about 27 days (Ricker et al., 2015), so many stars
 
 ### 3.9.3 Data Quality and Class Balance
 
-The dataset contains {N} stars, {NP} of class 1 and {NF} of class 0. Balanced classes make accuracy meaningful and simplify the comparison of the models. Three problems were found and corrected while the dataset was being built, and they are reported here because they can affect any similar study.
+The dataset contains {N} stars, {NP} of class 1 and {NF} of class 0. All signals that pass the rules are used, so there are more false positives than planets. The training loss gives both classes the same total weight, and the AUC does not depend on the class balance. Three problems were found and corrected while the dataset was being built, and they are reported here because they can affect any similar study.
 
 First, some signals in the KOI table belong to stars whose radius and temperature were never measured. The archive then gives the values of the Sun. In our selection this happened only for false positives, so a model could have recognised the class from this artificial value alone. Such stars were removed for all models, and the properties of the others were taken from one uniform catalogue. Second, a network failure during an early download removed only false positives, which led to the 5% rule described in Section 3.2. Third, candidates were labelled as planets in an early version of this project. Some of them are not planets, so candidates are now excluded.
 
@@ -358,31 +364,37 @@ Table 4.1 compares the models. Values are the mean over three repetitions, follo
 
 ![Figure 4.1: Bar Chart of Model Comparison](fig_comparison.png){5.8}
 
-![Figure 4.2: ROC Curves on Unseen Stars](fig_roc.png){4.3}
+![Figure 4.2: ROC Curves on Unseen Stars (Upper Left Part)](fig_roc.png){6.0}
 
 Table 4.2 tests whether the differences are larger than chance. {S_BOOT}
 
 %TABLE_BOOT%
 
-### 4.1.2 Detection of False Positives
+### 4.1.2 The Same Information for Every Model
 
-A vetting tool must not only find planets but also reject false signals. Table 4.3 shows how many false positives each model catches at the fixed threshold of 0.5, and Figure 4.3 shows the confusion matrices. {S_FP}
+The models in Table 4.1 do not all receive the same information. Table 4.3 therefore repeats the comparison in three steps: with the light curve only, with the measured values, and with the measured values and the four views. In the first step, the light curve includes the views for the BiLSTM and features measured on the views for the tree models. The networks were not trained with measured values but without the views, so one cell is empty for them. {S_SAME}
+
+%TABLE_SAME%
+
+### 4.1.3 Detection of False Positives
+
+A vetting tool must not only find planets but also reject false signals. Table 4.4 shows how many false positives each model catches at the fixed threshold of 0.5, and Figure 4.3 shows the confusion matrices. {S_FP}
 
 %TABLE_FP%
 
 ![Figure 4.3: Confusion Matrices on Unseen Stars](fig_confusion.png){5.6}
 
-The NASA archive also records why a signal was rejected. Table 4.4 compares the detection for each reason. A signal can have more than one reason, so the last column repeats the result for signals with this reason only and gives their number in brackets. The reasons were used only for this analysis and were never given to a model. {S_REASON}
+The NASA archive also records why a signal was rejected. Table 4.5 compares the detection for each reason. A signal can have more than one reason, so the last column repeats the result for signals with this reason only and gives their number in brackets. The reasons were used only for this analysis and were never given to a model. {S_REASON}
 
 %TABLE_REASON%
 
-The predicted probability also shows which decisions are uncertain. {S_CONF} Table 4.5 gives the values for two levels that were not tuned.
+The predicted probability also shows which decisions are uncertain. {S_CONF} Table 4.6 gives the values for two levels that were not tuned.
 
 %TABLE_CONF%
 
-### 4.1.3 Ablation Study
+### 4.1.4 Ablation Study
 
-Table 4.6 and Figure 4.4 show what happens when parts of the BiLSTM are removed or added. {S_ABL}
+Table 4.7 and Figure 4.4 show what happens when parts of the BiLSTM are removed or added. {S_ABL}
 
 %TABLE_ABL%
 
@@ -398,21 +410,21 @@ The explanations in this section come from models trained on one part of the sta
 
 ### 4.2.1 Grad-CAM Visualisation
 
-Figure 4.5 shows the Grad-CAM map of the local branch of the CNN for the confirmed planet {gc.star}. The network gives a planet probability of {gc.p}. The highlighted area covers the transit and its edges, while the flat parts on both sides have almost no influence. The transit occupies {gc.win}% of the window but receives {gc.in}% of the total importance. The decision is therefore based mainly on the transit signal.
+Figure 4.6 shows the Grad-CAM map of the local branch of the CNN for the confirmed planet {gc.star}. The network gives a planet probability of {gc.p}. The highlighted area covers the transit and its edges, while the flat parts on both sides have much less influence. The transit occupies {gc.win}% of the window but receives {gc.in}% of the total importance. The decision is therefore based mainly on the transit signal.
 
-![Figure 4.5: Grad-CAM Visualisation for {gc.star}](fig_gradcam.png){5.5}
+![Figure 4.6: Grad-CAM Visualisation for {gc.star}](fig_gradcam.png){5.5}
 
 ### 4.2.2 Attention of the BiLSTM
 
-Figure 4.6 shows the attention weights for a planet and for a false positive. For the planet {at.pl}, attention is concentrated on the flat bottom of the transit, and in the secondary view, where nothing happens, it is spread almost evenly. For the false positive {at.fp}, the attention also falls on the dip in the secondary view. The BiLSTM gives this signal a planet probability of {at.pfp}. This is the same argument an expert would use: a V-shaped dip with a second eclipse indicates a pair of stars.
+Figure 4.7 shows the attention weights for a planet and for a false positive. For the planet {at.pl}, attention is concentrated on the flat bottom of the transit, and in the secondary view, where nothing happens, it is spread almost evenly apart from the edge of the view. For the false positive {at.fp}, the attention also falls on the dip in the secondary view. The BiLSTM gives this signal a planet probability of {at.pfp}. This is the same argument an expert would use: a V-shaped dip with a second eclipse indicates a pair of stars.
 
-![Figure 4.6: Attention of the BiLSTM for a Planet and a False Positive](fig_attention.png){5.8}
+![Figure 4.7: Attention of the BiLSTM for a Planet and a False Positive](fig_attention.png){5.8}
 
 ### 4.2.3 SHAP Summary Plot
 
-Figure 4.7 presents the SHAP summary plot of XGBoost for test stars. Each point is one star. Its colour shows the value of the feature, and its horizontal position shows how strongly the feature pushed the prediction towards planet (right) or false positive (left).
+Figure 4.8 presents the SHAP summary plot of XGBoost for test stars. Each point is one star. Its colour shows the value of the feature, and its horizontal position shows how strongly the feature pushed the prediction towards planet (right) or false positive (left).
 
-![Figure 4.7: SHAP Summary Plot](fig_shap.png){5.5}
+![Figure 4.8: SHAP Summary Plot](fig_shap.png){5.5}
 
 {S_SHAP}
 
@@ -428,7 +440,7 @@ Figure 4.7 presents the SHAP summary plot of XGBoost for test stars. Each point 
 
 ## 5.2 Limitations
 
-The results are valid for Kepler signals with a period of up to 100 days and a signal-to-noise ratio of at least 10. Weaker signals, which include most Earth-sized planets, are not tested. The classes are balanced, so precision in a real survey, where false positives are more common, would be lower. The archive labels are partly based on automated tests similar to our diagnostic views, and a small number of labels may be wrong.
+The results are valid for Kepler signals with a period of up to 100 days and a signal-to-noise ratio of at least 10. Weaker signals, which include most Earth-sized planets, are not tested. In a real survey the share of false positives is higher than in our dataset, so precision would be lower. The archive labels are partly based on automated tests similar to our diagnostic views and to the movement of the centre of light. The scores therefore measure agreement with the archive and are probably higher than the accuracy for truly independent labels. A small number of labels may also be wrong.
 
 The evaluation measures how well the models agree with the archive on stars from the same mission. It does not show performance on TESS or on later missions. The networks were compared with fixed settings, and a longer search could change small differences between them. Finally, explanations such as attention weights and Grad-CAM show what a model uses, but they do not prove that its reasoning is physically correct.
 
@@ -441,7 +453,7 @@ Building on the findings and limitations of this thesis, the following direction
 - Richer diagnostics: Add the difference image, which shows where on the sky the light is lost, and other tests used by ExoMiner.
 - Calibrated uncertainty: Adjust the predicted probabilities so that they can be read as real chances, and send uncertain cases to a human expert.
 - Independent labels: Test on planets that were confirmed by other methods, to reduce the dependence on automated Kepler tests.
-- Deployment as a web application: Connect the prototype to a permanent server, so that a user can enter a KOI or TIC identifier and receive a prediction with its explanation.
+- Deployment as a web application: Move the prototype from the local computer to a permanent public server, and add TESS stars once the models have been tested on them.
 
 # References
 
