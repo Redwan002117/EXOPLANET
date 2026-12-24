@@ -64,7 +64,7 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             import dashboard                            # loads the models, so only when needed
         except ImportError as e:
-            return self._json(500, {"error": f"A Python package is missing ({e.name}). Run: pip install -r requirements.txt"})
+            return self._json(500, {"error": f"A Python package is missing ({e.name}). Start the dashboard with start_dashboard.cmd, or run: pip install -r requirements-dashboard.txt"})
         try:
             self._json(200, dashboard.analyse(koi))
         except dashboard.NotFound as e:

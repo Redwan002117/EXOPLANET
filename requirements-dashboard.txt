@@ -1,0 +1,11 @@
+# Only what the dashboard needs, in the versions it was tested with.
+# start_dashboard.cmd installs these by itself on a computer that lacks them.
+numpy==2.4.4
+pandas==2.3.3
+scipy==1.17.1
+scikit-learn==1.9.0
+xgboost==3.2.0
+torch==2.14.0
+astropy==7.2.0
+requests==2.33.1
+msvc-runtime==14.51.36231; sys_platform == "win32"   # C++ files that torch needs and a new Windows lacks

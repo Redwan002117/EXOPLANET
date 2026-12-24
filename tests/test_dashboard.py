@@ -114,6 +114,28 @@ def test_starter_recognises_a_running_dashboard():
     assert server.running(port) is None
 
 
+def test_starter_installs_all_that_the_dashboard_needs():
+    start = open(f'{ROOT}/start_dashboard.cmd', encoding='ascii').read()
+    asked = set(re.findall(r"'(\w+)'", re.search(r'set "HAS=.*', start)[0]))
+    listed = {line.split('==')[0] for line in open(f'{ROOT}/requirements-dashboard.txt') if '==' in line}
+    assert listed == {n.replace('sklearn', 'scikit-learn') for n in asked} | {'msvc-runtime'}
+    labels = {w.lower() for w in re.findall(r'^:(\w+)', start, re.M)}
+    assert {w.lower() for w in re.findall(r'(?:goto|call) :?(\w+)', start)} <= labels          # every jump has a target
+
+
+@pytest.mark.skipif(not shutil.which('node'), reason='needs Node.js to run the page code')
+def test_page_opens_the_last_signal_again():
+    page = open(db.PAGE, encoding='utf8').read()
+    code = ''.join(re.search(rf'(async )?function {f}\(.*?\n}}\n', page, re.S)[0] for f in ('loadExamples', 'lastOpened', 'rememberOpened'))
+    run = """const store = {}, localStorage = {getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; }}, document = {querySelector: () => null};
+      let loaded, current; const rebuildList = () => {}, verdictOf = d => d, exampleStars = async () => [{id: 'A', label: 'planet', pred: 'planet'}, {id: 'B'}];
+      const selectResult = id => { current = loaded[id]; rememberOpened(current); };
+      const visit = async () => { loaded = {}; current = null; await loadExamples(); return current.id; };
+      (async () => { const seen = [await visit()]; selectResult('B'); seen.push(await visit()); loaded.C = {id: 'C'}; selectResult('C'); seen.push(await visit());
+        store.lastSignal = '{broken'; seen.push(await visit()); console.log(seen.join()); })();"""
+    assert subprocess.run(['node', '-e', code + run], capture_output=True, text=True, check=True).stdout.strip() == 'A,B,C,A'
+
+
 def test_page_invents_no_data():
     page = open(f'{ROOT}/prototype/exoplanet_prototype.html', encoding='utf8').read()
     assert 'Math.random' not in page and 'ynthetic' not in page
