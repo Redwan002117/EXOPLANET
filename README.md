@@ -48,13 +48,17 @@ python src/evaluate_models.py --model xgb_full --data data/small.npz --out resul
 python src/evaluate_models.py --report --out results/small
 ```
 
-See the prototype with real saved results:
+The quickest look: download and double-click
+[exoplanet_dashboard_single_file.html](prototype/exoplanet_dashboard_single_file.html). It needs no installation.
+
+To analyse other stars too, start the local server:
 
 ```powershell
 python prototype/server.py
 ```
 
-Open <http://localhost:8000/exoplanet_prototype.html> and drag files from `results/stars/` into the left sidebar.
+Open <http://localhost:8000/exoplanet_prototype.html> and click a star. To analyse another Kepler star, type its KOI
+number; the server downloads its light curve and runs the final models.
 
 ## Documentation
 
@@ -84,7 +88,8 @@ Open <http://localhost:8000/exoplanet_prototype.html> and drag files from `resul
 | `docs/` | Guides, thesis and slides |
 | `results/` | Saved predictions, reports and per-star files |
 | `tests/` | Automatic checks |
-| `saved_models/`, `logs/` | Models and records of the first 60-star run |
+| `saved_models/final/` | Models behind the thesis results, used by the web page |
+| `saved_models/`, `logs/` | Other files there: models and records of the first 60-star run |
 | `archive/` | Earlier documents and notebooks, kept for reference |
 | `data/`, `auto/` | Created on your computer by the programs; not in git |
 
