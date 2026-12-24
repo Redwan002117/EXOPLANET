@@ -118,9 +118,11 @@ python prototype/server.py
 
 1. Open <http://localhost:8000/exoplanet_prototype.html>. Fifty example stars load by themselves. The system judged
    eleven of them wrongly. That is far more than its usual 4 in 100, because ten mistakes were added on purpose.
-2. Click a star to see its light curve, the score of each model, Grad-CAM, attention and SHAP charts.
+2. Double-click a star to see its light curve, the score of each model, Grad-CAM, attention and SHAP charts.
 3. To analyse another Kepler star, type its KOI number, for example `K00755.01`. The server downloads the light curve
    from NASA and runs the models. The first time can take a minute or two.
+   The main screen fills in as results arrive: NASA's values, the light curve after every downloaded file, then the
+   score of each model. You can open another star meanwhile; **Show live view** brings you back.
 
 The page uses the models of the thesis, kept in `saved_models/final/`. A star of the thesis is scored by a model that
 never saw it. For a TESS number (TIC) the page shows NASA's values only, because the models were tested on Kepler stars.

@@ -57,7 +57,7 @@ To analyse other stars too, double-click `start_dashboard.cmd` (Windows), or sta
 python prototype/server.py
 ```
 
-Open <http://localhost:8000/exoplanet_prototype.html> and click a star. To analyse another Kepler star, type its KOI
+Open <http://localhost:8000/exoplanet_prototype.html> and double-click a star. To analyse another Kepler star, type its KOI
 number; the server downloads its light curve and runs the final models.
 
 ## Documentation

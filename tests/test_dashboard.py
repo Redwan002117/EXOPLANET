@@ -1,6 +1,7 @@
 """The dashboard must show the thesis models' own answers, and nothing invented."""
 import glob, http.client, json, os, re, shutil, subprocess, sys, threading
 import numpy as np
+import pandas as pd
 import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -67,6 +68,27 @@ def test_server_analyses_only_valid_requests_from_its_own_page(ask, monkeypatch)
     assert ask('/analyze?koi=K00070.01', Host='evil.example')[0] == 403
     assert ask('/nasa-proxy?url=https://example.com/exoplanetarchive.ipac.caltech.edu')[0] == 403
     assert seen == ['K00069.01', 'K99999.01']
+
+
+def test_progress_follows_the_real_steps(ask, monkeypatch):
+    import build_dataset as bd
+    koi = db.known().index[0]; seen = []; look = lambda: seen.append(json.loads(ask(f'/progress?koi={koi}')[1]))
+    row = pd.DataFrame([dict(kepoi_name=koi, koi_period=3., koi_time0bk=1., koi_duration=2., koi_disposition="CONFIRMED")]).set_index('kepoi_name', drop=False)
+    t = np.arange(0, 80, .02); f = np.where(np.abs((t - 1 + 1.5) % 3 - 1.5) < 1 / 24, .99, 1.)     # a 1% dip every 3 days
+    def prepare(row, quarters, cache, progress):
+        for i in range(4):
+            progress(i, 3, [t] * i, [f] * i); look()
+        return (np.ones(2000),)
+    monkeypatch.setattr(db, 'table', lambda: row); monkeypatch.setattr(bd, 'prepare', prepare)
+    monkeypatch.setattr(bd, 'add_star_properties', lambda d, cache: d.assign(radius=1., teff=5000.))
+    monkeypatch.setattr(db, 'payload', lambda row, flux, tell: tell('Running XGBoost', .82, 3) or look() or {'origin': ''})
+    db.analyse(koi)
+    assert [s['text'][-11:] for s in seen[:3]] == ['file 1 of 3', 'file 2 of 3', 'file 3 of 3']
+    assert 'curve' not in seen[0] and seen[0]['star_params']['period'] == 3 and [s['files'] for s in seen[:4]] == [[0, 3], [1, 3], [2, 3], [3, 3]]
+    c = seen[1]['curve']; assert len(c) == 400 and min(c) == pytest.approx(.99, abs=1e-3) and abs(int(np.argmin(c)) - 200) < 8
+    assert [s['stage'] for s in seen] == [1, 1, 1, 2, 3] and len(seen[4]['curve']) == 2000
+    shares = [s['share'] for s in seen]; assert shares == sorted(shares) and 0 < shares[0] and shares[-1] < 1
+    assert json.loads(ask(f'/progress?koi={koi}')[1]) == {} == db.steps      # finished: nothing left behind
 
 
 def test_server_answers_when_its_window_is_gone(ask, monkeypatch):

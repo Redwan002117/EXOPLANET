@@ -86,13 +86,16 @@ def _save(path, **arrays):
     os.replace(path + '.tmp.npz', path)                 # never leave a half-written file
 
 
-def download_star(kepid, quarters, cache):
-    """Fetch a star once; cache its brightness (cache/) and centroid (cache_centroid/)."""
+def download_star(kepid, quarters, cache, progress=None):
+    """Fetch a star once; cache its brightness (cache/) and centroid (cache_centroid/).
+    progress(done, total, times, brightness) is called before each file and after the last one."""
     k = f'{int(kepid):09d}'
     listing = _get(S3, params={'list-type': 2, 'prefix': f'kepler/public/lightcurves/{k[:4]}/{k}/'}).text
     keys = sorted(re.findall(r'<Key>([^<]+_llc\.fits)</Key>', listing))[-quarters:]
     ts, fs, cs = [], [], []
     for i, key in enumerate(keys):
+        if progress:
+            progress(i, len(keys), ts, fs)
         with fits.open(io.BytesIO(_get(S3 + key).content)) as h:
             d = h[1].data
             t, f = d['TIME'].astype(float), d['PDCSAP_FLUX'].astype(float)
@@ -108,6 +111,8 @@ def download_star(kepid, quarters, cache):
             cs.append(np.vstack([t[ok], c - np.median(c, axis=1, keepdims=True), np.full(ok.sum(), i)]))
     if not ts:
         raise ValueError('no usable quarters')
+    if progress:
+        progress(len(keys), len(keys), ts, fs)
     t, f = np.concatenate(ts), np.concatenate(fs)
     keep = f < 1 + 5 * f.std()                          # clip upward spikes only
     c = np.hstack(cs) if cs else np.zeros((4, 0))
@@ -115,13 +120,13 @@ def download_star(kepid, quarters, cache):
     _save(f'{cache}/{int(kepid)}.npz', t=t[keep], f=f[keep].astype(np.float32))
 
 
-def prepare(row, quarters, cache):
+def prepare(row, quarters, cache, progress=None):
     """-> folded curve (2000,), diagnostic views (4, 101), scalars (8,):
     log depth, log period, log duration, centroid-shift significance and size,
     log star radius, star temperature, log object size."""
     paths = f'{cache}/{int(row.kepid)}.npz', f'{cache}_centroid/{int(row.kepid)}.npz'
     if not all(map(os.path.exists, paths)):
-        download_star(row.kepid, quarters, cache)
+        download_star(row.kepid, quarters, cache, progress)
     with np.load(paths[0]) as z:
         t, f = z['t'], z['f'].astype(float)
     with np.load(paths[1]) as z:
