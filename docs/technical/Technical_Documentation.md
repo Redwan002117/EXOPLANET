@@ -1,0 +1,136 @@
+# Technical Documentation
+
+How the programs work, what they read and write, and why they were built this way. For step-by-step instructions, see the user guide.
+
+## 1. Overview
+
+| Stage | Program | Output |
+| --- | --- | --- |
+| Data | `build_dataset.py`, `transit_views.py` | `data/*.npz` |
+| Model | `oe_bilstm.py`, `pipeline.py` | trained networks |
+| Evaluation | `evaluate_models.py`, `learning_curve.py`, `run_full.sh` | `results/<folder>/*.npz`, `report.md` |
+| Retraining | `auto_train.py` | `auto/` |
+| Presentation | `docs/thesis/`, `prototype/` | thesis, web page |
+
+`pipeline.py` is the command-line form of the first notebook. The evaluation uses its 30 features and its CNN; its own training results are superseded.
+
+## 2. Data
+
+### 2.1 Sources
+
+| Data | Source |
+| --- | --- |
+| Signal list and verdict | NASA Exoplanet Archive, table `cumulative`, through the TAP service |
+| Light curves and centre of light | Kepler long-cadence files on the public MAST mirror |
+| Star radius and temperature | Kepler DR25 stellar catalogue, `q1_q17_dr25_stellar` |
+
+### 2.2 Selection
+
+Both classes pass the same rules: a period of 0.5 to 100 days, signal-to-noise of at least 10, and a transit shorter than 20% of the period. Only `CONFIRMED` (1) and `FALSE POSITIVE` (0) in `koi_disposition` are used. Candidates are left out because their answer is unknown. One signal is kept per star, so a star can never be in both training and test data.
+
+Star values must come from the DR25 catalogue. The signal list mixes catalogues and contains Sun-like placeholders that occur only for false positives, which would give the answer away. Stars with placeholders are removed.
+
+### 2.3 Processing
+
+- Flagged measurements are removed and every quarter is divided by its median.
+- A Savitzky-Golay filter removes slow changes. The transit and the point half an orbit later are hidden from the filter; otherwise it removed about 40% of a secondary eclipse in our tests.
+- The curve is folded so that the transit is at phase 0.5 and reduced to 2,000 points.
+- Four views of 101 points are cut, each five transit durations wide, and divided by the depth of the primary transit.
+
+### 2.4 Dataset file
+
+For N stars, the `.npz` file contains:
+
+| Name | Shape | Contents |
+| --- | --- | --- |
+| `ids`, `kepid` | N | Signal name and star number |
+| `y` | N | 1 planet, 0 false positive |
+| `durfrac` | N | Transit duration divided by period |
+| `flux` | N × 2000 | Folded light curve |
+| `views` | N × 4 × 101 | Primary, odd, even, secondary |
+| `scalars` | N × 8 | Measured values, listed below |
+
+| Column | Measured value |
+| --- | --- |
+| 0 to 2 | Logarithm of depth, period and duration |
+| 3 and 4 | Movement of the centre of light: significance and size |
+| 5 to 7 | Star radius, star temperature, size of the transiting object |
+
+The columns are shifted by fixed constants. Nothing is fitted to the data, so no information leaks from test stars. The movement of the light compares each transit with the points just before and after it and combines the result per quarter.
+
+## 3. Models
+
+### 3.1 XGBoost and Random Forest
+
+Both read 30 features of the folded curve. XGBoost uses 400 trees, depth 5 and learning rate 0.02; the Random Forest uses 400 trees. In the `_fixed` and later variants, the odd-even and secondary features are measured on the diagnostic views, because odd and even transits cannot be separated after folding. The `_full` variants add the eight measured values.
+
+### 3.2 Dual-view 1D CNN
+
+One branch reads the complete folded curve and the other a close-up of 200 points. Both use three convolutional layers and two residual blocks. An attention gate weights the joined result. The network has 189,106 parameters.
+
+### 3.3 Four-view BiLSTM
+
+One bidirectional LSTM with 32 units per direction reads all four views with the same weights. Attention pooling gives one vector per view. The classifier receives the primary vector, the absolute difference between odd and even, the secondary vector and the measured values. The model with all measured values has 15,779 parameters.
+
+### 3.4 Training of the networks
+
+| Setting | BiLSTM | CNN |
+| --- | --- | --- |
+| Optimiser | AdamW | AdamW |
+| Learning rate | 0.002 | 0.0005 |
+| Batch size | 32 | 16 |
+| Epochs | up to 80, stops after 15 without improvement | same |
+| Augmentation | noise, reversal in time | noise |
+| Loss | cross-entropy with equal total weight per class | same |
+
+## 4. Evaluation
+
+- Five folds, repeated three times with different divisions. All models use the same folds.
+- 15% of the training part chooses the stopping epoch. The test part is never used for a choice.
+- The threshold is always 0.5.
+- Two models are compared by a paired bootstrap over stars with 2,000 samples. If the 95% interval of the AUC difference contains zero, the difference is not proven.
+
+Each result file holds `p` (repeats × stars, the planet probability), `y` and `ids`. The star order is the order of the dataset. Files named `model__0.npz` contain a single fold.
+
+`results/koi_false_positive_flags.csv` holds NASA's reasons for rejecting a signal. It is used only to analyse errors. These flags must never become model inputs, because they contain the answer.
+
+## 5. Automatic retraining
+
+A hash of the star number assigns every star permanently to one group:
+
+| Group | Share | Use |
+| --- | --- | --- |
+| dev | 65% | Training and search for settings |
+| gate | 15% | Decides whether a new model is accepted |
+| test | 20% | Reported only |
+
+| File in `auto/` | Contents |
+| --- | --- |
+| `stars.csv` | Stars used so far |
+| `study.db` | Every tested setting (Optuna) |
+| `champion.pt` | Model in use |
+| `versions/` | Every accepted model |
+| `history.jsonl` | One line per cycle |
+
+## 6. Prototype
+
+The page is a single HTML file that needs no framework and reads star files dropped into it. `server.py` serves the page and forwards archive lookups. It listens on the local computer only and forwards requests to `exoplanetarchive.ipac.caltech.edu` only.
+
+| Field in a star file | Contents |
+| --- | --- |
+| `id`, `mission`, `label` | Star and archive label |
+| `model_preds` | Verdict and probability of each model |
+| `cnnConf`, `cnnThreshold` | CNN probability and its threshold |
+| `flux400`, `gradcam400`, `bilstmAttention400` | Curve, Grad-CAM and attention, 400 points each |
+| `shap` | Feature contributions |
+| `models`, `cnn`, `bilstm` | Scores of each model |
+| `star_params` | Star and orbit values |
+
+The page shows the CNN verdict from `model_preds`; if it is missing, it compares `cnnConf` with `cnnThreshold`. The archive label is never shown as a prediction.
+
+## 7. Known limits
+
+- Tested on Kepler only. TESS files can be read, but no accuracy was measured.
+- Some archive labels rely on tests similar to our inputs.
+- The probabilities are not calibrated.
+- The programs were tested on Windows 11 with Python 3.14.

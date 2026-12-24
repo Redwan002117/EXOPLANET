@@ -1,0 +1,34 @@
+# Session log
+
+## 2026-12-24: BiLSTM, honest evaluation, new folder layout, thesis rewrite
+
+**Problems found and their causes**
+- Notebook from the previous session: strongly unbalanced labels, a TESS query that failed, and "cross-validation F1 ± 0.000" that was not a real cross-validation.
+- Thesis claimed 1.000 on every metric. Cause: 10 to 20 stars, trained and tested on the same stars.
+- Six of seven reviewed papers were described wrongly and one reference could not be found to exist. Checked against arXiv and Crossref.
+- Star data leaked the label: "Solar" placeholder values occurred only for false positives.
+- A network failure removed only false positives from an early dataset.
+- `server.py` crashed in a plain Windows console because of an emoji in its banner.
+
+**Measures**
+- Four-view BiLSTM, 5-fold evaluation with three repeats and paired bootstrap, weekly `auto_train.py`.
+- Uniform DR25 star catalogue, placeholder stars removed, build stops if more than 5% of stars fail.
+- Files sorted into `src/`, `notebooks/`, `prototype/`, `docs/`, `archive/`; all 830 files verified by checksum, none deleted.
+- Thesis rewritten in the supervisor's format; numbers and claims are generated from the result files.
+
+**Verification**
+- 16 tests pass after the move; prototype answers with HTTP 200; `Thesis_Report.pdf` rendered and every page inspected.
+
+**Still open**
+- Training on all ~4,800 stars, learning curve, first real `auto_train.py` cycle, end-to-end run of the notebook.
+
+## 2026-12-24 (later): false-positive detection added to the thesis
+- New section 4.1.2 with three tables and confusion matrices: detection per model, per NASA rejection reason, and per confidence level. Specificity added to Table 3.3; abstract and conclusion updated.
+- Finding on 600 stars: 82.9% of false positives caught, 90.7% of planets kept. Eclipsing stars 90.7% caught; signals whose only problem is a neighbouring star 51.7% (40 stars). This is the reason to test the centre-of-light inputs on the full dataset.
+- `Thesis_Report.docx` was open in Word, so the build was written to `Thesis_Report_updated.docx/.pdf` (`THESIS_NAME` sets the name).
+
+## 2026-12-24 (release): new guides, server fix, publication
+- README, RESULTS, `docs/USER_GUIDE.md` and the technical documentation rewritten; old versions are in `archive/old_documents/`.
+- `prototype/server.py` checked the NASA address by substring, so other sites could be requested through it, and it listened on all network interfaces. It now needs the exact https host and listens on this computer only.
+- 4,787-star run: XGBoost with all measured values reaches AUC 0.988. Checked for leakage: position data comes from the raw files, and missing values occur in both classes. The other models are still training.
+- Development-set tests: adding the four views to XGBoost 0.988 -> 0.992; measured values and views in the Random Forest 0.911 -> 0.989. Not yet part of the published models.
