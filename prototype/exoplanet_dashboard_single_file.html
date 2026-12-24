@@ -75,12 +75,28 @@
   }
   .fetch-status.ok{background:rgba(16,185,129,0.1);color:var(--green);border:1px solid rgba(16,185,129,0.3);display:block;}
   .fetch-status.err{background:rgba(239,68,68,0.1);color:var(--red);border:1px solid rgba(239,68,68,0.3);display:block;}
+  .prog-track{height:6px;margin:7px 0 4px;border-radius:3px;background:rgba(59,130,246,0.18);overflow:hidden;}
+  .prog-fill{height:100%;border-radius:3px;background:var(--accent);transform:scaleX(0.02);transform-origin:left;transition:transform .4s ease-out;}
+  .prog-foot{display:flex;justify-content:space-between;align-items:center;font-size:0.92em;}
+  .prog-time{opacity:.8;font-variant-numeric:tabular-nums;}
+  .prog-open{background:none;border:0;padding:2px 0;color:var(--accent);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer;}
+  .live-steps{list-style:none;margin:0;padding:14px 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;}
+  .live-steps li{display:flex;gap:9px;align-items:flex-start;font-size:12px;line-height:1.35;color:var(--muted);}
+  .live-steps small{display:block;font-size:11px;font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums;}
+  .live-dot{flex:none;width:21px;height:21px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;border:2px solid var(--border);}
+  .live-steps .done{color:var(--text);} .live-steps .done .live-dot{background:var(--green);border-color:var(--green);color:#fff;}
+  .live-steps .now{color:var(--accent);font-weight:600;} .live-steps .now .live-dot{border-color:var(--accent);animation:live-pulse 1.4s ease-in-out infinite;}
+  @keyframes live-pulse{50%{box-shadow:0 0 0 5px rgba(37,99,235,.15);}}
+  .live-scores{padding:12px 16px;display:grid;gap:10px;}
+  .live-score{display:grid;grid-template-columns:minmax(90px,190px) minmax(70px,1fr) 60px;gap:12px;align-items:center;font-size:12px;}
+  .live-score .prog-track{margin:0;} .live-score b{text-align:right;font-variant-numeric:tabular-nums;}
+  @media (prefers-reduced-motion:reduce){.prog-fill{transition:none;} .live-steps .now .live-dot{animation:none;}}
   .fetch-status.loading{background:rgba(59,130,246,0.1);color:var(--accent);border:1px solid rgba(59,130,246,0.3);display:block;}
   .fetch-hint{font-size:10px;color:var(--muted);line-height:1.5;margin-top:4px;}
   .divider{border:none;border-top:1px solid var(--border);margin:2px 0;}
 
   .result-list{display:flex;flex-direction:column;gap:4px;}
-  .result-btn{
+  .result-btn{user-select:none;touch-action:manipulation;
     background:var(--surface2);border:1px solid var(--border);border-radius:7px;
     padding:8px 10px;cursor:pointer;text-align:left;color:var(--text);
     transition:all 0.15s;display:flex;align-items:center;gap:8px;
@@ -556,7 +572,8 @@
     <!-- Scrollable results list -->
     <div class="sidebar-scroll">
       <div id="resultsSection" style="display:none;">
-        <div class="sidebar-label" id="resultsCount">Loaded Results</div>
+        <div class="sidebar-label" id="resultsCount" style="margin-bottom:1px">Loaded Results</div>
+        <div class="drop-hint" style="margin:0 0 6px">Double-click a star to open it</div>
         <div class="result-list" id="resultList"></div>
       </div>
     </div>
@@ -570,12 +587,32 @@
     <div class="welcome" id="welcomeScreen">
       <div class="welcome-icon">🪐</div>
       <h2>Choose a star to begin</h2>
-      <p>Click a star on the left, or type a KOI number to analyse another Kepler star.</p>
+      <p>Double-click a star on the left, or type a KOI number to analyse another Kepler star.</p>
       <div class="welcome-steps">
         <div class="welcome-step"><div class="step-num">1</div>
           <div class="step-text"><strong>Start the full dashboard</strong>: double-click <code>start_dashboard.cmd</code> in the project folder, or run <code>python prototype/server.py</code> and open <code>http://localhost:8000/exoplanet_prototype.html</code>. The example stars then load by themselves.</div></div>
         <div class="welcome-step"><div class="step-num">2</div>
           <div class="step-text"><strong>Without the server</strong>, drag the files from <code>results/stars/</code> into the box on the left. Analysing new stars needs the server.</div></div>
+      </div>
+    </div>
+
+    <!-- Live view: what an analysis is doing and has found so far -->
+    <div id="liveView" style="display:none;flex-direction:column;gap:16px;">
+      <div class="card">
+        <div class="card-header"><span>🔭</span><span class="card-title" id="liveTitle"></span><span class="card-sub" id="liveTime"></span></div>
+        <ol class="live-steps" id="liveSteps"></ol>
+      </div>
+      <div class="card">
+        <div class="card-header"><span>📈</span><span class="card-title">Light curve so far</span><span class="card-sub" id="liveCurveNote"></span></div>
+        <div class="card-body"><div class="plot" id="livePlot" role="img" aria-label="Light curve so far"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span>🏆</span><span class="card-title">Model scores</span><span class="card-sub">0% = false positive · 100% = planet</span></div>
+        <div class="live-scores" id="liveScores"></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span>⭐</span><span class="card-title">Star &amp; Planet Parameters</span><span class="card-sub">NASA Kepler KOI table</span></div>
+        <div class="star-info-grid" id="liveStar"></div>
       </div>
     </div>
 
@@ -975,6 +1012,11 @@ async function loadExamples() {
 document.addEventListener('DOMContentLoaded', loadExamples);
 
 // ── Sidebar list ────────────────────────────────────────────────────────────
+// A mouse needs a double-click, so that a missed click opens nothing. A tap or the Enter key is enough.
+function opensStar(e) {
+  return e.detail !== 1 || e.pointerType === 'touch';
+}
+
 function rebuildList() {
   const ids = Object.keys(loaded);
   const section = document.getElementById('resultsSection');
@@ -1024,7 +1066,7 @@ function rebuildList() {
     const outcomeTag = outcome !== 'unk'
       ? `<span style="font-size:9px;font-weight:700;color:${oc[outcome]};margin-left:3px;border:1px solid ${oc[outcome]};border-radius:3px;padding:0 3px;">${outcome}</span>` : '';
     const f1 = d.verdict ? `score ${(d.verdict.prob*100).toFixed(0)}%` : '';
-    return `<button class="result-btn" id="rb-${CSS.escape(id)}" onclick="selectResult('${id.replace(/'/g,"\'")}')">
+    return `<button class="result-btn" id="rb-${CSS.escape(id)}" title="Double-click to open" onclick="opensStar(event) && selectResult('${id.replace(/'/g,"\'")}')">
       <div class="result-dot" style="background:${dotColor}"></div>
       <div class="result-info">
         <div class="result-name">${id}${outcomeTag}</div>
@@ -1046,6 +1088,7 @@ function selectResult(id) {
 
   // Show results view, hide welcome
   document.getElementById('welcomeScreen').style.display = 'none';
+  document.getElementById('liveView').style.display = 'none';
   renderBanner(current);
   const rv = document.getElementById('resultsView');
   rv.style.display = 'flex';
@@ -1171,9 +1214,10 @@ function durationShare(d) {
 // Smooth line through noisy points: at every point a parabola is fitted to its neighbours
 // (Gaussian weights). Unlike a plain average this keeps the depth of a dip.
 // w = points per transit. The weights are narrow near the transit (centre c) and never wider
-// than half a transit, so that a second dip anywhere else stays visible too.
+// than half a transit, so that a second dip anywhere else stays visible too. They also have a
+// fixed upper limit, because NASA lists a much too long transit for a few stars.
 function smoothLine(y, w, c, wrap) {
-  const n = y.length, inside = Math.max(1, w / 10), outside = Math.max(inside, Math.min(20, w / 2));
+  const n = y.length, inside = Math.max(1, Math.min(10, w / 10)), outside = Math.max(inside, Math.min(20, w / 2));
   const at = j => y[wrap ? (j + n) % n : j < 0 ? -j : j >= n ? 2 * n - 2 - j : j];
   return y.map((_, i) => {
     const far = c === null ? 0 : Math.min(1, Math.max(0, Math.abs(i - c) / w - .75));
@@ -1247,7 +1291,11 @@ function drawLC(message) {
     box.innerHTML = `<div class="plot-empty">${message || ''}</div>`;
     return;
   }
-  const {raw, gradcam, bilstmAtt, N, q} = lcData, line = smoothLine(raw, N * q, (N - 1) / 2, true);
+  drawCurve(box, lcData);
+}
+
+function drawCurve(box, {raw, gradcam, bilstmAtt, N, q}) {
+  const line = smoothLine(raw, N * q, (N - 1) / 2, true);
   const lo = Math.min(...raw), hi = Math.max(...raw), shades = [];
   if (bilstmAtt) shades.push({w: bilstmAtt, rgb: '124,58,237', peak: Math.max(...bilstmAtt, .001), alpha: .3});
   if (gradcam.length === N) shades.push({w: gradcam, rgb: '239,68,68', peak: Math.max(...gradcam, .001), alpha: .35});
@@ -1847,20 +1895,22 @@ async function fetchById() {
       throw new Error('Format not recognised. Use a KOI such as K00755.01 or a TESS number such as TIC 394137592.');
     }
 
-    let starData;
+    let starData, stayed = true;
     if (isKOI) {
       const koi = raw.replace(/\s/g,'').toUpperCase();
-      status.textContent = `⏳ Downloading ${koi} and running the models. This can take a minute or two…`;
-      starData = await analyseKOI(koi) || await fetchKOI(koi);
+      const stop = showProgress(status, koi);
+      try { starData = await analyseKOI(koi); } finally { stayed = stop(); }
+      if (!starData) { status.textContent = '⏳ Asking NASA…'; starData = await fetchKOI(koi); }
     } else {
       const ticNum = raw.replace(/tic\s*/i,'').trim();
       starData = await fetchTIC(ticNum);
     }
 
-    const id = starData.id;
+    const id = starData.id, looking = current?.id;
     loaded[id] = starData;
     rebuildList();
-    selectResult(id);
+    if (stayed) selectResult(id);                 // whoever opened another star meanwhile stays there
+    else if (looking) document.getElementById('rb-' + CSS.escape(looking))?.classList.add('active');
 
     status.className = 'fetch-status ok';
     status.textContent = starData.final
@@ -1872,6 +1922,86 @@ async function fetchById() {
   } finally {
     btn.disabled = false;
   }
+}
+
+// Shows what the server is doing with this star, twice a second. Returns a function that ends it
+// and tells whether the visitor is still there (true) or has opened another star (false).
+function showProgress(box, koi) {
+  box.innerHTML = '<div class="prog-text"></div><div class="prog-track" role="progressbar" aria-label="Progress of the analysis" aria-valuemin="0" aria-valuemax="100"><div class="prog-fill"></div></div><div class="prog-foot"><span class="prog-time"></span><button type="button" class="prog-open">Show live view</button></div>';
+  const [text, track, foot] = box.children, [time, open] = foot.children, start = Date.now();
+  const view = document.getElementById('liveView'), results = document.getElementById('resultsView');
+  let step = 'Starting', share = 0, busy = false, shown = false, ended = false, last = {};
+  const show = () => {
+    shown = true; view.style.display = 'flex'; results.style.display = 'none';
+    document.getElementById('welcomeScreen').style.display = 'none';
+    document.querySelectorAll('.result-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('mainContent').scrollTop = 0;
+    drawLive(koi, last, true);
+  };
+  open.onclick = show;
+  const draw = () => {
+    text.textContent = `${koi}: ${step}…`;
+    track.firstChild.style.transform = `scaleX(${Math.max(share, 0.02)})`;
+    track.setAttribute('aria-valuenow', Math.round(share * 100));
+    time.textContent = document.getElementById('liveTime').textContent = `${Math.round((Date.now() - start) / 1000)} s`;
+    open.style.visibility = last.text && view.style.display === 'none' ? 'visible' : 'hidden';
+  };
+  const ask = async () => {
+    draw();
+    if (busy || !location.protocol.startsWith('http')) return;
+    busy = true;
+    try {
+      const r = await fetch('/progress?koi=' + encodeURIComponent(koi));
+      const d = r.ok ? await r.json() : {};
+      if (d.text && !ended) {
+        step = d.text; share = Math.max(share, d.share); last = d;
+        if (!shown && Date.now() - start > 450) show();    // a star that is ready at once needs no live view
+        else if (view.style.display !== 'none') drawLive(koi, d);
+      }
+    } catch (err) { /* the analysis itself reports a lost server */ }
+    busy = false;
+  };
+  ask();
+  const timer = setInterval(ask, 500);
+  return () => {
+    ended = true; clearInterval(timer);
+    const there = !shown || view.style.display !== 'none';
+    if (shown && there) { view.style.display = 'none'; results.style.display = current ? 'flex' : 'none'; if (current) document.getElementById('rb-' + CSS.escape(current.id))?.classList.add('active'); else document.getElementById('welcomeScreen').style.display = ''; }
+    return there;
+  };
+}
+
+// Fills the live view with everything found so far. Parts that did not change are left alone.
+let liveDrawn = {};
+function drawLive(koi, d, afresh) {
+  if (afresh) liveDrawn = {};
+  const part = (id, value, draw) => {
+    const key = JSON.stringify(value ?? null);
+    if (liveDrawn[id] !== key) { liveDrawn[id] = key; draw(document.getElementById(id)); }
+  };
+  const now = d.stage || 0, files = d.files, sc = d.scores || {}, percent = v => (v * 100).toFixed(1) + '%';
+  const steps = [["NASA's values of the star", ''],
+    ['Download the light curve', files ? `${files[0]} of ${files[1]} files` : now > 1 ? 'already on this computer' : ''],
+    ['Fold all orbits on top of each other', ''], ['XGBoost', ''], ['CNN', ''], ['BiLSTM', '']];
+  document.getElementById('liveTitle').textContent = `Analysing ${koi}`;
+  part('liveSteps', [now, files], el => {
+    el.innerHTML = steps.map(([name, note], i) => `<li class="${i < now ? 'done' : i === now ? 'now' : ''}"${i === now ? ' aria-current="step"' : ''}><span class="live-dot">${i < now ? '✓' : i + 1}</span><span>${name}${note ? `<small>${note}</small>` : ''}</span></li>`).join('');
+  });
+  part('livePlot', d.curve, el => {
+    if (d.curve) drawCurve(el, {raw: d.curve, gradcam: [], N: d.curve.length, q: durationShare(d)});
+    else { el.style.height = '230px'; el.innerHTML = '<div class="plot-empty">The curve appears with the first downloaded file</div>'; }
+  });
+  document.getElementById('liveCurveNote').textContent = !d.curve ? '' : now > 2 || !files ? 'complete' : `from ${files[0]} of ${files[1]} files`;
+  part('liveScores', [now, sc], el => {
+    el.innerHTML = [['XGBoost', 3], ['XGBoost + measured values', 3], ['DualView CNN', 4], ['BiLSTM', 5]].map(([name, stage]) => {
+      const v = sc[name], text = v !== undefined ? percent(v) : stage === now ? 'running…' : 'waiting';
+      return `<div class="live-score"><span>${name}</span><div class="prog-track"><div class="prog-fill" style="transform:scaleX(${v ?? 0})"></div></div><b class="${v === undefined ? 'si-na' : ''}">${text}</b></div>`;
+    }).join('');
+  });
+  part('liveStar', d.star_params, el => {
+    const p = d.star_params, label = {CONFIRMED: 'planet', 'FALSE POSITIVE': 'false_positive'}[p?.disposition];
+    el.innerHTML = p ? starCards({id: koi, label}, p) : '<div class="si-na" style="grid-column:1/-1;padding:8px 0">Waiting for NASA…</div>';
+  });
 }
 
 // The local server downloads the light curve and runs the models. Returns null when
@@ -1986,6 +2116,11 @@ function renderStarInfo(d) {
     document.getElementById('liveNote').style.display = 'none';
   }
 
+  document.getElementById('starInfoGrid').innerHTML = starCards(d, p);
+}
+
+// The value cards of a star; p holds NASA's values.
+function starCards(d, p) {
   function val(v, decimals, unit) {
     if (v === null || v === undefined || (typeof v === 'number' && isNaN(v)))
       return `<span class="si-na">Unavailable</span>`;
@@ -2025,7 +2160,7 @@ function renderStarInfo(d) {
     {label:'Disposition Score',  value: val(p.score, 3)},
   ];
 
-  document.getElementById('starInfoGrid').innerHTML = items.map(({label, value}) => `
+  return items.map(({label, value}) => `
     <div class="si-card">
       <div class="si-label">${label}</div>
       <div class="si-value">${value}</div>

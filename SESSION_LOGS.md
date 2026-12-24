@@ -57,3 +57,11 @@
 - `start_dashboard.cmd` starts the server and opens the page (`server.py --open`). A second start opens the page of the running server; if another program uses port 8000, it says so.
 - Cause of "no answer" from a double-clicked server: a program on this PC force-ends the console process of Windows Terminal after 10-20 s; the next log line then failed and took the reply with it. The server now ignores a lost window (test added), and the starter uses the classic console window, which stays open and stops the server when closed.
 - The single file could not analyse new stars but only hinted at it. Its message now says so and names the starter.
+
+## 2026-12-24 (live progress of an analysis)
+- The page shows the real step of a running analysis (each downloaded file, folding, each model) with a bar and the elapsed seconds. `dashboard.steps` holds the step, `/progress?koi=` returns it, the page asks twice a second.
+- Files: `src/dashboard.py`, `src/build_dataset.py` (optional `progress` callback), `prototype/server.py`, the page, its single-file copy, `tests/test_dashboard.py`, `docs/USER_GUIDE.md`.
+- Verified with a real download (K00777.01, 10 files, about 35 s) and a new test.
+- The same steps fill the main screen: NASA's values, the curve folded again after each file (a preview; the models get the curve of `prepare()`), then each model's score.
+- Stars in the list open with a double-click (a tap or Enter is enough), against missed clicks.
+- The smooth line hid a narrow dip of K00820.01, for which NASA lists a 35-hour transit; the width of the smoothing now has an upper limit.

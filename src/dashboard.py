@@ -23,6 +23,7 @@ MEASURED = ['signal: depth', 'signal: period', 'signal: duration', 'centre of li
 STAR_COLS = {'koi_period': 'period', 'koi_duration': 'duration', 'koi_depth': 'depth', 'koi_prad': 'prad', 'koi_sma': 'sma', 'koi_teq': 'teq', 'koi_insol': 'insol',
              'koi_impact': 'impact', 'koi_srad': 'srad', 'koi_smass': 'smass', 'koi_steff': 'steff', 'koi_slogg': 'slogg', 'koi_kepmag': 'mag', 'koi_score': 'score', 'ra': 'ra', 'dec': 'dec', 'kepid': 'kepid'}
 _lock, _kept = threading.Lock(), {}
+steps = {}                                              # KOI -> what its analysis is doing now and has found so far
 
 
 class NotFound(Exception):
@@ -90,8 +91,9 @@ def gradcam(net, x):
     return g / max(g.max(), 1e-9)
 
 
-def explain(flux, views, scalars, durfrac, folds):
+def explain(flux, views, scalars, durfrac, folds, tell=lambda *a, **k: None):
     """Scores and explanations of one star, averaged over the given models."""
+    tell('Running XGBoost', .82, 3)
     import torch
     import oe_bilstm as oe
     from evaluate_models import cnn_scale
@@ -104,9 +106,11 @@ def explain(flux, views, scalars, durfrac, folds):
         p[n] = float(np.mean([model(n, k).predict(DMatrix(x))[0] for k in folds]))
     for k in folds:                                     # exact SHAP values, computed by XGBoost itself
         shap = shap + model(XGBM, k).predict(DMatrix(X[XGBM]), pred_contribs=True)[0, :-1] / len(folds)
+    tell('Running the CNN', .88, 4, scores=dict(p))
     width = float(np.clip(4 * durfrac, .01, 1)); local = cnn_scale(extract_local_view(flux, width=width))
     C = cnn_scale(flux)[None, None], local[None, None]
     p[CNN] = float(np.mean([oe.predict(model(CNN, k), *C)[0] for k in folds])); cam = np.mean([gradcam(model(CNN, k), C) for k in folds], 0)
+    tell('Running the BiLSTM', .94, 5, scores=dict(p))
     B = views[None].astype(np.float32), scalars[None].astype(np.float32)
     p[BI] = float(np.mean([oe.predict(model(BI, k), *B)[0] for k in folds]))
     att = np.mean([model(BI, k).attention(torch.as_tensor(B[0]))[0].numpy() for k in folds], 0)
@@ -115,11 +119,11 @@ def explain(flux, views, scalars, durfrac, folds):
     return p, dict(local=local, width=width, gradcam=cam, attention=att, shap=[dict(feature=(names + MEASURED)[i], val=round(float(shap[i]), 4), pos=bool(shap[i] > 0)) for i in top])
 
 
-def payload(row, flux, views, scalars):
+def payload(row, flux, views, scalars, **kw):
     """Everything the page shows about one star."""
     koi, durfrac = row.kepoi_name, row.koi_duration / 24 / row.koi_period
     mine = known().loc[koi] if koi in known().index else None
-    p, e = explain(flux, views, scalars, durfrac, [int(mine.fold)] if mine is not None else range(5))
+    p, e = explain(flux, views, scalars, durfrac, [int(mine.fold)] if mine is not None else range(5), **kw)
     if mine is not None:
         p[RF] = float(mine.random_forest)               # its weights are too large to keep; this is its saved test score
     x = .5 + np.linspace(-.5, .5, 200) * e['width']; inside = np.abs(x - .5) < durfrac / 2; t = np.abs(np.linspace(-2.5, 2.5, 101)) < .5
@@ -143,25 +147,67 @@ def payload(row, flux, views, scalars):
         views={n: dict(flux=r(v, 3), attention=r(a, 5)) for n, v, a in zip(('primary', 'odd', 'even', 'secondary'), views, e['attention'])},
         gradcam_inside=[round(float(e['gradcam'][inside].sum() / max(e['gradcam'].sum(), 1e-9)), 3), round(float(inside.mean()), 3)],
         attention_inside=[round(float(e['attention'][0][t].sum()), 3), round(float(t.mean()), 3)], shap=e['shap'],
-        star_params=dict(mission='Kepler', disposition=row.koi_disposition, **{b: (None if pd.isna(v := getattr(row, a, None)) else float(v)) for a, b in STAR_COLS.items()}))
+        star_params=star_values(row))
+
+
+def star_values(row):
+    return dict(mission='Kepler', disposition=row.koi_disposition, **{b: (None if pd.isna(v := getattr(row, a, None)) else float(v)) for a, b in STAR_COLS.items()})
+
+
+def live_curve(row):
+    """Folds the files downloaded so far, for the screen only; the models get the curve of prepare()."""
+    import transit_views as tv
+    done, orbit = [], (row.koi_period, row.koi_time0bk)
+    def fold(ts, fs):
+        for t, f in list(zip(ts, fs))[len(done):]:
+            done.append((t, tv.detrend(t, f.astype(float), *orbit, row.koi_duration / 24)))
+        t, f = map(np.concatenate, zip(*done))
+        return [round(float(v), 6) for v in tv.phase_fold(t, f, *orbit, bins=400)[1]]
+    return fold
 
 
 def analyse(koi):
     """Download the star if necessary, prepare it as in the thesis and score it."""
+    def tell(text, share, stage=0, **found):            # share: how far the bar is, 0 to 1
+        steps[koi] = {**steps.get(koi, {}), 'text': text, 'share': share, 'stage': stage, **found}
+    tell('Waiting for another star to finish' if _lock.locked() else 'Starting', 0)
+    try:
+        with _lock:                                     # one star at a time
+            return _analyse(koi, tell)
+    finally:
+        steps.pop(koi, None)
+
+
+def _analyse(koi, tell):
     import build_dataset as bd
-    with _lock:                                         # one star at a time
-        t = table()
-        if koi not in t.index:
-            raise NotFound(f'{koi} is not in the KOI table of NASA.')
-        d = t.loc[[koi]].reset_index(drop=True)
-        if d[['koi_period', 'koi_time0bk', 'koi_duration']].isna().any(axis=None):
-            raise NotFound(f'NASA lists no complete orbit for {koi}, so it cannot be analysed.')
-        d = bd.add_star_properties(d, cache=f'{ROOT}/data/star_properties.csv'); unknown = d[['radius', 'teff']].isna().any(axis=None)
-        row = next(d.fillna({'radius': 1.0, 'teff': 5780.0}).itertuples())                                  # unknown star: assume Sun-like
-        out = payload(row, *bd.prepare(row, QUARTERS, CACHE))
-        if unknown:
-            out['origin'] += ' NASA has no measured radius or temperature for it, so the models were given the values of the Sun.'
-        return out
+    tell("Reading NASA's table of signals", .02)
+    t = table()
+    if koi not in t.index:
+        raise NotFound(f'{koi} is not in the KOI table of NASA.')
+    d = t.loc[[koi]].reset_index(drop=True)
+    if d[['koi_period', 'koi_time0bk', 'koi_duration']].isna().any(axis=None):
+        raise NotFound(f'NASA lists no complete orbit for {koi}, so it cannot be analysed.')
+    d = bd.add_star_properties(d, cache=f'{ROOT}/data/star_properties.csv'); unknown = d[['radius', 'teff']].isna().any(axis=None)
+    row = next(d.fillna({'radius': 1.0, 'teff': 5780.0}).itertuples())                                  # unknown star: assume Sun-like
+    fold = live_curve(row)
+    def files(done, total, ts, fs):
+        found = dict(files=[done, total])
+        try:
+            if ts:
+                found['curve'] = fold(ts, fs)
+        except Exception:
+            pass                                        # only a preview: it must never stop the analysis
+        if done < total:
+            tell(f'Downloading the light curve: file {done + 1} of {total}', .05 + .65 * done / total, 1, **found)
+        else:
+            tell('Folding the light curve', .72, 2, **found)
+    tell('Looking up the light curve', .05, 1, star_params=star_values(row))
+    data = bd.prepare(row, QUARTERS, CACHE, files)
+    tell('Folding the light curve', .8, 2, curve=[round(float(v), 6) for v in data[0]])
+    out = payload(row, *data, tell=tell)
+    if unknown:
+        out['origin'] += ' NASA has no measured radius or temperature for it, so the models were given the values of the Sun.'
+    return out
 
 
 def write_tables(data, cv):
