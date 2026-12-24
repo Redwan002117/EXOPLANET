@@ -1,0 +1,19 @@
+{
+ "top": [
+  "mean",
+  "transit_phase_shift",
+  "outlier_fraction",
+  "secondary_ratio",
+  "secondary_depth",
+  "ingress_proxy"
+ ],
+ "up": [
+  true,
+  false,
+  false,
+  false,
+  false,
+  true
+ ],
+ "stars": 119
+}

@@ -41,3 +41,12 @@ Thumbs.db
 .venv/
 venv/
 env/
+
+# Downloaded and generated data: rebuild with src/build_dataset.py
+data/
+# Weekly retraining state (models, study, star list)
+auto/
+# Large raw exports from Colab runs, and identical copies: kept locally only
+archive/colab_runs/
+archive/duplicates/
+~$*.docx

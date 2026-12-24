@@ -1,0 +1,150 @@
+# User guide
+
+Run every command from the project folder, with the virtual environment active.
+
+1. [Install](#1-install)
+2. [Build a dataset](#2-build-a-dataset)
+3. [Train and compare models](#3-train-and-compare-models)
+4. [Automatic retraining](#4-automatic-retraining)
+5. [Test one star](#5-test-one-star)
+6. [Use the prototype](#6-use-the-prototype)
+7. [Use Google Colab](#7-use-google-colab)
+8. [Rebuild the thesis](#8-rebuild-the-thesis)
+9. [Solve problems](#9-solve-problems)
+
+## 1. Install
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python -m pytest tests
+```
+
+All tests should pass. They need no downloaded data.
+
+## 2. Build a dataset
+
+```powershell
+python src/build_dataset.py --per-class 300 --out data/kepler_600.npz
+```
+
+| Option | Meaning |
+| --- | --- |
+| `--per-class` | Stars per class. `4000` takes every usable star |
+| `--quarters` | Kepler observing quarters per star; default 10, about two and a half years |
+| `--threads` | Simultaneous downloads |
+| `--out` | File to write |
+
+The full set of about 4,800 stars took a little over two hours to download on our connection.
+Finished stars are kept, so an interrupted download continues when you run the same command again. Nothing is
+written if more than 5% of the stars fail.
+
+## 3. Train and compare models
+
+```powershell
+python src/evaluate_models.py --model oe_plus --data data/kepler_600.npz --out results/my_run
+python src/evaluate_models.py --model xgb_fixed --data data/kepler_600.npz --out results/my_run
+python src/evaluate_models.py --report --out results/my_run
+```
+
+The report is also saved as `results/my_run/report.md`. Always give a new `--out` folder: files of the same name
+are replaced.
+
+| Model name | What it is |
+| --- | --- |
+| `oe_full` | BiLSTM, four views and all measured values |
+| `oe_plus` | BiLSTM, four views with depth, period and duration |
+| `xgb_full`, `xgb_fixed` | XGBoost with and without the measured values |
+| `rf_fixed` | Random Forest, 30 features |
+| `nb_cnn` | Dual-view 1D CNN |
+| `primary_only`, `no_secondary`, `no_odd_even`, `full_no_oe` | BiLSTM with one part removed |
+
+Run `python src/evaluate_models.py --help` for all names. To use several processor cores, run different folds in
+separate terminals, for example `--folds 0 1`, `--folds 2 3` and `--folds 4`.
+
+`bash src/run_full.sh 4` repeats the whole experiment with four processes. It takes hours and skips finished
+parts when restarted.
+
+## 4. Automatic retraining
+
+```powershell
+python src/auto_train.py
+python src/auto_train.py --status
+```
+
+One cycle reads NASA's current labels, adds new stars, continues the search for better settings, and trains a new
+BiLSTM. The new model replaces the current one only if it is at least as good on a separate group of stars. A third
+group is only reported and never used for a decision. Everything it remembers is in `auto/`.
+
+`run_weekly.cmd` runs one cycle and writes to `auto/weekly.log`. To start it by itself, add it in Windows Task
+Scheduler. If Python is not in `C:\Python314`, change the path in that file first.
+
+## 5. Test one star
+
+This needs one finished retraining cycle.
+
+```powershell
+python src/auto_train.py --predict K00069.01
+```
+
+The answer gives the model's verdict, its score and NASA's own verdict. Use the KOI format: `K`, five digits, a dot
+and two digits. A score near 0.5 means the model is unsure.
+
+## 6. Use the prototype
+
+```powershell
+python prototype/server.py
+```
+
+1. Open <http://localhost:8000/exoplanet_prototype.html>.
+2. Drag one or more files from `results/stars/` into the left sidebar.
+3. Click a star to see its light curve, model scores, Grad-CAM and SHAP charts.
+
+The search box looks up a KOI or TIC number at NASA. It shows a **simulated** curve and runs no model, so it gives
+no prediction. The included star files come from the early 60-star run and show how the page works. Their scores are
+not the results of the thesis.
+
+Press `Ctrl+C` to stop the server. It accepts connections from your own computer only.
+
+## 7. Use Google Colab
+
+1. Open <https://colab.research.google.com> and upload `notebooks/exoplanet_colab.ipynb`.
+2. Choose *Runtime → Change runtime type → T4 GPU*.
+3. Set the number of stars in Cell 3 and run the cells from top to bottom.
+4. Cell 10 downloads the star files for the prototype.
+
+The notebook has not yet been run from start to finish in its current form. The programs in `src/` produced all
+published results.
+
+## 8. Rebuild the thesis
+
+Needs Microsoft Word, which fills in the contents pages and makes the PDF.
+
+```powershell
+python docs/thesis/make_figures.py
+python docs/thesis/build_thesis.py
+```
+
+The text is in `docs/thesis/thesis.md`. Tables, numbers and the sentences about them come from the result files.
+Changes made in `Thesis_Report.docx` are lost at the next build, so edit `thesis.md`. Three settings are optional:
+
+| Environment variable | Meaning |
+| --- | --- |
+| `THESIS_CV` | Result folder, default `results/cv` |
+| `THESIS_DATA` | Dataset used for the figures |
+| `THESIS_NAME` | Output name, useful while the document is open in Word |
+
+`python docs/technical/build_docs.py` makes the Word and PDF versions of the technical documentation.
+
+## 9. Solve problems
+
+| Problem | What to do |
+| --- | --- |
+| `Only N of M stars downloaded` | The network failed. Run the same command again |
+| `PermissionError` for `Thesis_Report.docx` | The file is open in Word. Close it or set `THESIS_NAME` |
+| `incomplete folds` in the report | A model has not finished all five folds |
+| Strange characters in the console | Run `$env:PYTHONIOENCODING = 'utf8'` first |
+| The computer is slow during training | Use a smaller `--threads` value or fewer processes |
+| Port 8000 is in use | Close the other program, or change `PORT` in `prototype/server.py` |
+| `champion.pt` not found | Run `python src/auto_train.py` once before `--predict` |
