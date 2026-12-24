@@ -1,6 +1,55 @@
 # Results
 
-## 600 stars (complete)
+## 4,787 stars (final)
+
+1,854 confirmed planets and 2,933 false positives, one signal per star. Mean of three repeats of five-fold
+cross-validation, with a fixed threshold of 0.5. Always answering "false positive" would be right for 61.3%.
+
+| Model | AUC | Accuracy | False positives caught | Planets kept |
+| --- | --- | --- | --- | --- |
+| Average of BiLSTM and XGBoost + measured values | **0.992** | 96.1% | 95.5% | 97.2% |
+| XGBoost + measured values + four views | 0.991 | 96.1% | 96.0% | 96.2% |
+| Extra trees + measured values + four views | 0.991 | 95.8% | 96.0% | 95.6% |
+| XGBoost + measured values | 0.988 | 95.1% | 94.7% | 95.6% |
+| Four-view BiLSTM + measured values | 0.987 | 94.9% | 94.2% | 96.0% |
+| 1D CNN + measured values + four views | 0.985 | 94.8% | 94.9% | 94.7% |
+| 1D CNN, light curve only | 0.955 | 89.0% | 89.1% | 88.9% |
+| BiLSTM, four views only | 0.954 | 88.6% | 88.9% | 88.2% |
+| XGBoost, 30 features | 0.920 | 84.1% | 85.6% | 81.7% |
+| Random Forest, 30 features | 0.915 | 83.3% | 83.1% | 83.6% |
+
+**What is proven** (paired bootstrap, 95% interval of the AUC difference)
+
+- With the light curve alone, the BiLSTM is better than XGBoost: +0.038 (+0.030 to +0.045).
+- With the same measured values, the BiLSTM and XGBoost cannot be separated: 0.000 (−0.003 to +0.002).
+- XGBoost that also reads the four views is slightly better than the BiLSTM: +0.004 (+0.002 to +0.005).
+- The average is better than the BiLSTM alone, but not proven better than the best XGBoost.
+- The centre of light (+0.020) and the secondary view (+0.019) are the most useful inputs. The odd and even views
+  add 0.003 to a network that reads only views, and nothing proven when the measured values are present.
+
+The settings of the models with "measured values + four views" (trees) were chosen on a part of the same stars, so
+those scores may be slightly optimistic.
+
+### False positives
+
+| Reason NASA gave for the rejection | Stars | Caught by the average | Caught when it is the only reason |
+| --- | --- | --- | --- |
+| Eclipse by another star | 1,817 | 96.8% | 96.7% |
+| Light comes from a neighbouring star | 1,396 | 96.1% | 93.5% |
+| Shape is not like a transit | 338 | 95.4% | 92.0% |
+| Same period as another object | 826 | 94.8% | 77.0% |
+
+### Number of training stars
+
+| Training stars | BiLSTM | XGBoost | Average |
+| --- | --- | --- | --- |
+| 300 | 0.964 | 0.971 | 0.977 |
+| 1,200 | 0.985 | 0.988 | 0.989 |
+| 3,829 | 0.991 | 0.992 | 0.994 |
+
+These values use one fixed test group, so they differ slightly from the main table.
+
+## 600 stars (first experiment)
 
 300 confirmed planets and 300 false positives, one signal per star. Mean ± standard deviation over three
 repeats of five-fold cross-validation, with a fixed threshold of 0.5.
@@ -32,19 +81,6 @@ The average catches 82.9% of the false positives and keeps 90.7% of the planets.
 | Light comes from a neighbouring star | 137 | 69.6% |
 
 When a neighbouring star is the only reason, 51.7% are caught (40 stars).
-
-## 4,787 stars (still running)
-
-1,854 planets and 2,933 false positives. Only these models are complete:
-
-| Model | AUC | Accuracy | False positives caught | Planets kept |
-| --- | --- | --- | --- | --- |
-| XGBoost, 30 features + all measured values | 0.988 | 95.1% | 94.7% | 95.6% |
-| XGBoost, 30 features | 0.920 | 84.1% | 85.6% | 81.7% |
-| Random Forest, 30 features | 0.916 | 83.3% | 83.1% | 83.6% |
-
-Most of the gain comes from the measured values, not from the extra stars. With them, 93.4% of the signals whose
-only problem is a neighbouring star are caught, compared with 61.9% without them.
 
 ## Limits
 

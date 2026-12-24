@@ -147,7 +147,7 @@ Changes made in `Thesis_Report.docx` are lost at the next build, so edit `thesis
 
 | Environment variable | Meaning |
 | --- | --- |
-| `THESIS_CV` | Result folder, default `results/cv` |
+| `THESIS_CV` | Result folder, default `results/cv_full` |
 | `THESIS_DATA` | Dataset used for the figures |
 | `THESIS_NAME` | Output name, useful while the document is open in Word |
 

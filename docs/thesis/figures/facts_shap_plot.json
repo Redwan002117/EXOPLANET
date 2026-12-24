@@ -1,11 +1,11 @@
 {
  "top": [
   "mean",
-  "transit_phase_shift",
   "outlier_fraction",
   "secondary_ratio",
-  "secondary_depth",
-  "ingress_proxy"
+  "transit_phase_shift",
+  "in_out_noise_diff",
+  "transit_depth"
  ],
  "up": [
   true,
@@ -13,7 +13,7 @@
   false,
   false,
   false,
-  true
+  false
  ],
- "stars": 119
+ "stars": 958
 }
