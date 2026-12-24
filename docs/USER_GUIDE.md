@@ -56,8 +56,9 @@ are replaced.
 | `oe_full` | BiLSTM, four views and all measured values |
 | `oe_plus` | BiLSTM, four views with depth, period and duration |
 | `xgb_full`, `xgb_fixed` | XGBoost with and without the measured values |
-| `rf_fixed` | Random Forest, 30 features |
-| `nb_cnn` | Dual-view 1D CNN |
+| `rf_full`, `rf_fixed` | Random Forest with and without the measured values |
+| `xgb_all`, `rf_all` | Tree models with features, measured values and the four views |
+| `nb_cnn`, `cnn_full` | Dual-view 1D CNN; `_full` also reads the four views and measured values |
 | `primary_only`, `no_secondary`, `no_odd_even`, `full_no_oe` | BiLSTM with one part removed |
 
 Run `python src/evaluate_models.py --help` for all names. To use several processor cores, run different folds in
@@ -69,27 +70,42 @@ parts when restarted.
 ## 4. Automatic retraining
 
 ```powershell
-python src/auto_train.py
-python src/auto_train.py --status
+python src/keep_training.py
 ```
 
-One cycle reads NASA's current labels, adds new stars, continues the search for better settings, and trains a new
-BiLSTM. The new model replaces the current one only if it is at least as good on a separate group of stars. A third
-group is only reported and never used for a decision. Everything it remembers is in `auto/`.
+This runs one stage after another without further input:
 
-`run_weekly.cmd` runs one cycle and writes to `auto/weekly.log`. To start it by itself, add it in Windows Task
-Scheduler. If Python is not in `C:\Python314`, change the path in that file first.
+1. It compares every model on all stars and skips finished parts.
+2. It writes the report and the learning curve.
+3. It improves XGBoost, the Random Forest, the BiLSTM and the CNN in turn, round after round.
+
+A new version of a sub-model is used only if a test on separate stars is at least 95% sure that it is better.
+Once a week NASA's current labels are read again. The program needs `data/kepler_full.npz` from step 2, runs at low
+priority, and continues where it stopped.
+
+| To do this | Use |
+| --- | --- |
+| See what was tried | `python src/improve.py --status` |
+| Stop at the next safe point | `New-Item auto/STOP` |
+| Allow it to start again | `Remove-Item auto/STOP` |
+| Run a single round | `python src/improve.py --rounds 1` |
+
+`run_weekly.cmd` starts the same program and writes to `auto/weekly.log`. Add it to Windows Task Scheduler to
+continue after a restart of the computer; it does nothing if training is already running. If Python is not in
+`C:\Python314`, change the path in that file first.
+
+`src/auto_train.py` is the earlier version, which retrains only the BiLSTM.
 
 ## 5. Test one star
 
-This needs one finished retraining cycle.
+This needs one finished improvement round.
 
 ```powershell
-python src/auto_train.py --predict K00069.01
+python src/improve.py --predict K00069.01
 ```
 
-The answer gives the model's verdict, its score and NASA's own verdict. Use the KOI format: `K`, five digits, a dot
-and two digits. A score near 0.5 means the model is unsure.
+The answer gives the verdict of the combined system, the score of each sub-model and NASA's own verdict. Use the KOI
+format: `K`, five digits, a dot and two digits. A score near 0.5 means the system is unsure.
 
 ## 6. Use the prototype
 
@@ -147,4 +163,5 @@ Changes made in `Thesis_Report.docx` are lost at the next build, so edit `thesis
 | Strange characters in the console | Run `$env:PYTHONIOENCODING = 'utf8'` first |
 | The computer is slow during training | Use a smaller `--threads` value or fewer processes |
 | Port 8000 is in use | Close the other program, or change `PORT` in `prototype/server.py` |
-| `champion.pt` not found | Run `python src/auto_train.py` once before `--predict` |
+| `system.joblib` not found | Run `python src/improve.py --rounds 1` before `--predict` |
+| `Training is already running` | Only one training can run. Stop it with `auto/STOP` first |

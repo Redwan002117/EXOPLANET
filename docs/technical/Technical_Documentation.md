@@ -9,7 +9,7 @@ How the programs work, what they read and write, and why they were built this wa
 | Data | `build_dataset.py`, `transit_views.py` | `data/*.npz` |
 | Model | `oe_bilstm.py`, `pipeline.py` | trained networks |
 | Evaluation | `evaluate_models.py`, `learning_curve.py`, `run_full.sh` | `results/<folder>/*.npz`, `report.md` |
-| Retraining | `auto_train.py` | `auto/` |
+| Retraining | `keep_training.py`, `improve.py` | `auto/` |
 | Presentation | `docs/thesis/`, `prototype/` | thesis, web page |
 
 `pipeline.py` is the command-line form of the first notebook. The evaluation uses its 30 features and its CNN; its own training results are superseded.
@@ -83,6 +83,10 @@ One bidirectional LSTM with 32 units per direction reads all four views with the
 | Augmentation | noise, reversal in time | noise |
 | Loss | cross-entropy with equal total weight per class | same |
 
+### 3.5 Variants with all information
+
+`rf_full`, `xgb_all`, `rf_all` and `cnn_full` give every sub-model the same information as the BiLSTM. In `xgb_all` and `rf_all`, each view is averaged to 20 steps. `cnn_full` (`fusion_cnn.py`) adds an encoder for the four views and the measured values to the dual-view CNN.
+
 ## 4. Evaluation
 
 - Five folds, repeated three times with different divisions. All models use the same folds.
@@ -100,17 +104,21 @@ A hash of the star number assigns every star permanently to one group:
 
 | Group | Share | Use |
 | --- | --- | --- |
-| dev | 65% | Training and search for settings |
+| dev | 65% | Training, search for settings, weights of the combined system |
 | gate | 15% | Decides whether a new model is accepted |
 | test | 20% | Reported only |
 
 | File in `auto/` | Contents |
 | --- | --- |
-| `stars.csv` | Stars used so far |
-| `study.db` | Every tested setting (Optuna) |
-| `champion.pt` | Model in use |
-| `versions/` | Every accepted model |
-| `history.jsonl` | One line per cycle |
+| `improve/study.db` | Every tested setting (Optuna) |
+| `improve/<model>.joblib` | Sub-model in use |
+| `improve/system.joblib` | Weights of the combined system |
+| `improve/history.jsonl` | One line per turn: settings tried, scores, decision |
+| `training.lock` | Prevents two trainings at the same time |
+
+Each turn continues the stored search for one sub-model. Better settings are trained again, and the result is accepted only if it wins in at least 95% of 2,000 bootstrap samples of the gate stars. A logistic regression combines the four sub-models; it learns their weights from predictions on development stars that each sub-model had not seen. The gate is used many times, so its scores become slightly optimistic. The test score is the one to quote.
+
+`auto_train.py` is the earlier version for the BiLSTM only.
 
 ## 6. Prototype
 

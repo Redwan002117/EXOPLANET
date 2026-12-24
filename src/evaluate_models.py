@@ -21,6 +21,9 @@ LABELS = {
     'xgb_full': 'XGBoost, repaired features + signal, centroid and star properties',
     'blend_full': 'Average of BiLSTM and XGBoost, both with everything',
     'full_no_oe': 'BiLSTM with everything except the odd/even comparison',
+    'rf_full': 'Random Forest, repaired features + signal, centroid and star properties',
+    'xgb_all': 'XGBoost, features, all measured values and the 4 views', 'rf_all': 'Extra Trees, features, all measured values and the 4 views',
+    'cnn_full': 'Dual-view CNN + the 4 views and all measured values',
     'oe_star': 'Odd-Even BiLSTM + signal and star properties',
     'xgb_star': 'XGBoost, repaired features + signal and star properties',
     'xgb_plus': 'XGBoost, repaired features + depth, period, duration',
@@ -54,6 +57,9 @@ def run(name, path, repeats, threads, folds):
     if kind in ('xgb', 'rf'):
         if name == 'xgb_views':
             F = views.reshape(len(y), -1)
+        elif variant == 'all':
+            from tabular import everything
+            F = everything(flux, views, z['scalars'])
         else:
             from pipeline import extract_features
             feats = [extract_features(f) for f in flux]
@@ -69,6 +75,9 @@ def run(name, path, repeats, threads, folds):
         from xgboost import XGBClassifier
         def fold(tr, val, te, seed):
             idx = np.r_[tr, val]
+            if variant == 'all':                             # settings chosen on the dev stars of auto_train.py
+                from improve import START, train
+                return train(kind, START[kind], (F,), y, idx, seed, threads).predict_proba(F[te])[:, 1]
             m = (RandomForestClassifier(400, class_weight='balanced', random_state=seed, n_jobs=threads) if kind == 'rf'
                  else XGBClassifier(n_estimators=400, max_depth=5, learning_rate=0.02, subsample=0.8,
                                     colsample_bytree=0.7, min_child_weight=3, reg_lambda=2.0,
@@ -82,6 +91,10 @@ def run(name, path, repeats, threads, folds):
             X = (np.stack([cnn_scale(f) for f in flux])[:, None], loc[:, None])
             make, kw = DualViewCNN, dict(lr=5e-4, batch=16)
             aug = lambda *xs: [x + torch.randn_like(x) * 0.03 for x in xs]
+        elif name == 'cnn_full':
+            import fusion_cnn
+            X = fusion_cnn.inputs(flux, views, z['scalars'], z['durfrac'])
+            make, kw, aug = fusion_cnn.FusionCNN, dict(lr=1e-3, batch=64, patience=12), fusion_cnn.augment
         elif name == 'nb_bilstm':
             from pipeline import BiLSTMNet
             X = (np.stack([cnn_scale(f) for f in flux]),)
