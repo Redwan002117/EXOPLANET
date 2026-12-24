@@ -33,6 +33,8 @@ class Handler(SimpleHTTPRequestHandler):
             self._stars()
         elif url.path == "/analyze":
             self._analyze(params.get("koi", [""])[0].strip().upper())
+        elif url.path == "/progress":
+            self._progress(params.get("koi", [""])[0].strip().upper())
         elif url.path == "/nasa-proxy":
             self._proxy(params.get("url", [""])[0])
         else:
@@ -62,7 +64,7 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             import dashboard                            # loads the models, so only when needed
         except ImportError as e:
-            return self._json(500, {"error": f"A Python package is missing ({e.name}). Run: pip install -r requirements.txt"})
+            return self._json(500, {"error": f"A Python package is missing ({e.name}). Start the dashboard with start_dashboard.cmd, or run: pip install -r requirements-dashboard.txt"})
         try:
             self._json(200, dashboard.analyse(koi))
         except dashboard.NotFound as e:
@@ -70,6 +72,13 @@ class Handler(SimpleHTTPRequestHandler):
         except Exception as e:
             say(traceback.format_exc())
             self._json(502, {"error": f"The analysis of {koi} failed ({type(e).__name__}). Check the internet connection; details are in the server window."})
+
+    def _progress(self, koi):
+        """What the running analysis of this star is doing. Must answer at once, so it never waits for an import."""
+        steps = getattr(sys.modules.get("dashboard"), "steps", None)
+        if steps is None:
+            return self._json(200, {"text": "Loading the programs (only the first time)", "share": 0})
+        self._json(200, steps.get(koi) or {})
 
     def _proxy(self, target):
         goal = urllib.parse.urlparse(target)

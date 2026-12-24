@@ -51,13 +51,15 @@ python src/evaluate_models.py --report --out results/small
 The quickest look: download and double-click
 [exoplanet_dashboard_single_file.html](prototype/exoplanet_dashboard_single_file.html). It needs no installation.
 
-To analyse other stars too, double-click `start_dashboard.cmd` (Windows), or start the local server yourself:
+To analyse other stars too, download the project (**Code > Download ZIP**), choose **Extract All**, and double-click
+`start_dashboard.cmd` (Windows). On a new computer it asks once, then installs Python and the packages it needs by
+itself: a download of about 300 MB. If Python and the packages are there already, you can also start the server yourself:
 
 ```powershell
 python prototype/server.py
 ```
 
-Open <http://localhost:8000/exoplanet_prototype.html> and click a star. To analyse another Kepler star, type its KOI
+Open <http://localhost:8000/exoplanet_prototype.html> and double-click a star. To analyse another Kepler star, type its KOI
 number; the server downloads its light curve and runs the final models.
 
 ## Documentation

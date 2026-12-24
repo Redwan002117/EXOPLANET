@@ -57,3 +57,20 @@
 - `start_dashboard.cmd` starts the server and opens the page (`server.py --open`). A second start opens the page of the running server; if another program uses port 8000, it says so.
 - Cause of "no answer" from a double-clicked server: a program on this PC force-ends the console process of Windows Terminal after 10-20 s; the next log line then failed and took the reply with it. The server now ignores a lost window (test added), and the starter uses the classic console window, which stays open and stops the server when closed.
 - The single file could not analyse new stars but only hinted at it. Its message now says so and names the starter.
+
+## 2026-12-24 (live progress of an analysis)
+- The page shows the real step of a running analysis (each downloaded file, folding, each model) with a bar and the elapsed seconds. `dashboard.steps` holds the step, `/progress?koi=` returns it, the page asks twice a second.
+- Files: `src/dashboard.py`, `src/build_dataset.py` (optional `progress` callback), `prototype/server.py`, the page, its single-file copy, `tests/test_dashboard.py`, `docs/USER_GUIDE.md`.
+- Verified with a real download (K00777.01, 10 files, about 35 s) and a new test.
+- The same steps fill the main screen: NASA's values, the curve folded again after each file (a preview; the models get the curve of `prepare()`), then each model's score.
+- Stars in the list open with a double-click (a tap or Enter is enough), against missed clicks.
+- The smooth line hid a narrow dip of K00820.01, for which NASA lists a 35-hour transit; the width of the smoothing now has an upper limit.
+
+## 2026-12-24 (clearer charts, last signal, starter for a new computer)
+- Charts redesigned: axis titles with units, a legend, the transit marked in grey and labelled with depth and duration. Four questions (shape, every second dip, dip half an orbit later, where the CNN looked) each have their own bordered chart with a short answer. Odd and even dips share one chart. A purple strip replaces the colours over the curve.
+- New chart "What does each model say?" with the 50% line; the SHAP chart uses plain names and shows the direction.
+- Noise made faint planets look like unequal dips (K01196.03: 143% and 87%). The text now gives the noise margin and speaks of a difference only beyond it and above 5%.
+- The page always opened K00128.01. It now reopens the signal opened last, also one the user analysed (kept in the browser).
+- `start_dashboard.cmd` prepares a new computer: it asks, installs Python 3.13 with winget and the packages of `requirements-dashboard.txt` in `.venv`. Cause of a hidden failure on a new Windows: torch needs `msvcp140.dll` and `vcruntime140_threads.dll`, which only other programs bring. They now come from `msvc-runtime` and are copied into torch's folder.
+- Files: the page and its single-file copy, `start_dashboard.cmd`, `requirements-dashboard.txt`, `prototype/server.py`, `tests/test_dashboard.py`, README, `docs/USER_GUIDE.md`.
+- Verified: 35 tests; charts of all 50 examples and phone width; rehearsals in a fresh copy with "No", without winget, with a failing winget, from inside a ZIP, with Python but no packages (new star analysed: same score as before) and without any Python. Not verified: the real winget installation of Python and a truly new computer; winget was replaced by a stand-in.

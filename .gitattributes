@@ -1,0 +1,2 @@
+# Windows misreads jumps in batch files with Unix line endings, so these are stored as they are.
+*.cmd -text

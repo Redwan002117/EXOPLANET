@@ -75,12 +75,28 @@
   }
   .fetch-status.ok{background:rgba(16,185,129,0.1);color:var(--green);border:1px solid rgba(16,185,129,0.3);display:block;}
   .fetch-status.err{background:rgba(239,68,68,0.1);color:var(--red);border:1px solid rgba(239,68,68,0.3);display:block;}
+  .prog-track{height:6px;margin:7px 0 4px;border-radius:3px;background:rgba(59,130,246,0.18);overflow:hidden;}
+  .prog-fill{height:100%;border-radius:3px;background:var(--accent);transform:scaleX(0.02);transform-origin:left;transition:transform .4s ease-out;}
+  .prog-foot{display:flex;justify-content:space-between;align-items:center;font-size:0.92em;}
+  .prog-time{opacity:.8;font-variant-numeric:tabular-nums;}
+  .prog-open{background:none;border:0;padding:2px 0;color:var(--accent);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer;}
+  .live-steps{list-style:none;margin:0;padding:14px 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;}
+  .live-steps li{display:flex;gap:9px;align-items:flex-start;font-size:12px;line-height:1.35;color:var(--muted);}
+  .live-steps small{display:block;font-size:11px;font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums;}
+  .live-dot{flex:none;width:21px;height:21px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;border:2px solid var(--border);}
+  .live-steps .done{color:var(--text);} .live-steps .done .live-dot{background:var(--green);border-color:var(--green);color:#fff;}
+  .live-steps .now{color:var(--accent);font-weight:600;} .live-steps .now .live-dot{border-color:var(--accent);animation:live-pulse 1.4s ease-in-out infinite;}
+  @keyframes live-pulse{50%{box-shadow:0 0 0 5px rgba(37,99,235,.15);}}
+  .live-scores{padding:12px 16px;display:grid;gap:10px;}
+  .live-score{display:grid;grid-template-columns:minmax(90px,190px) minmax(70px,1fr) 60px;gap:12px;align-items:center;font-size:12px;}
+  .live-score .prog-track{margin:0;} .live-score b{text-align:right;font-variant-numeric:tabular-nums;}
+  @media (prefers-reduced-motion:reduce){.prog-fill{transition:none;} .live-steps .now .live-dot{animation:none;}}
   .fetch-status.loading{background:rgba(59,130,246,0.1);color:var(--accent);border:1px solid rgba(59,130,246,0.3);display:block;}
   .fetch-hint{font-size:10px;color:var(--muted);line-height:1.5;margin-top:4px;}
   .divider{border:none;border-top:1px solid var(--border);margin:2px 0;}
 
   .result-list{display:flex;flex-direction:column;gap:4px;}
-  .result-btn{
+  .result-btn{user-select:none;touch-action:manipulation;
     background:var(--surface2);border:1px solid var(--border);border-radius:7px;
     padding:8px 10px;cursor:pointer;text-align:left;color:var(--text);
     transition:all 0.15s;display:flex;align-items:center;gap:8px;
@@ -156,24 +172,43 @@
     display:flex;align-items:center;gap:6px;
   }
 
-  .detail-grid{display:none;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:14px;}
+  .detail-grid{display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;margin-top:16px;}
+  @media (min-width:1750px){.detail-grid{grid-template-columns:repeat(4,minmax(0,1fr));}}
+  @media (max-width:900px){.detail-grid{grid-template-columns:minmax(0,1fr);}}
+  .detail .plot-top{flex-direction:column;min-height:52px;}
+  .detail,.detail-grid>.detail-note{margin-bottom:16px;}
+  .detail{display:grid;grid-template-rows:subgrid;grid-row:span 3;gap:0;min-width:0;border:1px solid var(--border);border-radius:10px;padding:14px;background:var(--surface);}
+  .detail h4{margin:0;font-size:13px;} .detail p{margin:3px 0 10px;font-size:12px;line-height:1.5;color:var(--muted);} .detail p b{color:var(--text);}
+  .detail .plot{border-top:1px solid var(--border);border-radius:0;background:none;padding:12px 4px 0 0;}
+  #lcPlot{border:1px solid var(--border);border-radius:10px;}
   .plot{position:relative;background:#f8fafc;font-size:11px;color:var(--muted);}
-  .plot-area{position:absolute;top:0;bottom:20px;}
+  .plot{padding:8px 12px 8px 4px;border-radius:8px;}
+  .plot-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 14px;padding:0 0 7px 8px;} .plot-top b{color:var(--text);font-weight:600;}
+  .plot-legend{display:flex;flex-wrap:wrap;gap:2px 12px;} .plot-legend span{display:inline-flex;align-items:center;gap:5px;}
+  .key-line{width:14px;height:2px;border-radius:1px;} .key-band{width:12px;height:10px;background:#dbe3ec;border-radius:2px;}
+  .key-dots{width:12px;height:3px;background:radial-gradient(circle,#94a3b8 1.5px,transparent 1.6px) 0 0/4px 3px;}
+  .plot-area{position:relative;}
   .plot-area svg{display:block;width:100%;height:100%;overflow:visible;}
   .plot-area path{fill:none;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round;}
-  .plot-x{position:absolute;top:100%;margin-top:3px;transform:translateX(-50%);white-space:nowrap;}
-  .plot-y{position:absolute;right:100%;margin-right:6px;transform:translateY(-50%);white-space:nowrap;}
+  .plot-x{position:absolute;top:100%;margin-top:4px;transform:translateX(-50%);white-space:nowrap;font-variant-numeric:tabular-nums;}
+  .plot-y{position:absolute;right:100%;margin-right:6px;transform:translateY(-50%);white-space:nowrap;font-variant-numeric:tabular-nums;}
+  .plot-note{position:absolute;bottom:12%;color:var(--text);line-height:1.35;pointer-events:none;} .plot-note b{font-size:13px;}
+  .plot-xtitle{margin-top:22px;text-align:center;}
+  .plot-strip{margin-top:6px;} .plot-strip div{height:8px;border-radius:4px;} .plot-strip span{display:block;margin-top:2px;font-size:10px;}
   .plot-empty{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;}
   .plot-tip{display:none;position:absolute;top:6px;pointer-events:none;background:#0f172a;color:#fff;font-size:11px;line-height:1.45;padding:4px 8px;border-radius:5px;white-space:nowrap;z-index:2;}
-  .detail-title{font-size:11px;font-weight:600;margin-bottom:4px;}
+  .side-bars{display:grid;grid-template-columns:minmax(110px,240px) minmax(120px,1fr) max-content;gap:9px 12px;align-items:center;font-size:12px;}
+  .side-axis{display:grid;grid-template-columns:1fr auto 1fr;font-size:11px;color:var(--muted);} .side-axis span:last-child{text-align:right;}
+  .side-name{line-height:1.3;} .side-name.strong{font-weight:700;}
+  .side-track{position:relative;height:14px;background:var(--surface2);border-radius:3px;} .side-track.strong{height:20px;} .side-track div{position:absolute;top:0;bottom:0;border-radius:3px;}
+  .side-track::after{content:'';position:absolute;left:50%;top:-5px;bottom:-5px;width:1px;background:#64748b;}
+  .side-value{font-variant-numeric:tabular-nums;white-space:nowrap;}
+  @media (max-width:600px){.side-bars{grid-template-columns:minmax(0,1fr) max-content;grid-auto-flow:dense;gap:3px 10px;} .side-bars>span:empty{display:none;} .side-axis{grid-column:1/-1;} .side-name{grid-column:1;} .side-value{grid-column:2;} .side-track{grid-column:1/-1;margin-bottom:8px;}}
   .detail-note{grid-column:1/-1;font-size:11px;color:var(--muted);line-height:1.5;}
-  .gradcam-scale{display:flex;align-items:center;gap:7px;margin-top:7px;font-size:10px;color:var(--muted);}
-  .gradcam-bar{flex:1;height:6px;border-radius:3px;
-    background:linear-gradient(90deg,transparent,rgba(239,68,68,0.25),rgba(239,68,68,0.7),#f97316);}
 
   /* Two-column results layout */
-  .results-row{display:grid;grid-template-columns:1fr 340px;gap:16px;}
-  @media(max-width:1100px){.results-row{grid-template-columns:1fr;}}
+  .results-row{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;}
+  @media(max-width:1100px){.results-row{grid-template-columns:minmax(0,1fr);}}
 
   /* Model comparison table */
   .model-table{width:100%;border-collapse:collapse;}
@@ -186,7 +221,8 @@
   .model-table td{padding:8px 10px;font-size:12px;border-bottom:1px solid var(--border);}
   .model-table tr:last-child td{border-bottom:none;}
   .model-table tr:hover td{background:var(--surface2);}
-  .model-name{font-weight:600;}
+  .model-name{font-weight:600;display:inline-block;min-width:105px;}
+  .model-table.final th:nth-child(9),.model-table.final .f1-cell{display:none;}
   .model-type-ml{color:var(--accent);}
   .model-type-dl{color:var(--green);}
   .model-type-base{color:var(--muted);}
@@ -218,17 +254,10 @@
   }
 
   /* Right column panels */
-  .right-col{display:flex;flex-direction:column;gap:14px;}
+  .right-col{min-width:0;display:flex;flex-direction:column;gap:14px;}
 
   /* SHAP bars */
   .shap-bars{display:flex;flex-direction:column;gap:5px;margin-top:3px;}
-  .shap-row{display:flex;align-items:center;gap:7px;}
-  .shap-feat{width:100px;font-size:10px;color:var(--muted);text-align:right;flex-shrink:0;}
-  .shap-bar-wrap{flex:1;background:var(--border);border-radius:3px;height:14px;overflow:hidden;}
-  .shap-bar{height:100%;border-radius:3px;display:flex;align-items:center;padding:0 5px;
-    font-size:9px;font-weight:700;color:white;transition:width 0.8s cubic-bezier(.4,0,.2,1);width:0;}
-  .shap-pos{background:linear-gradient(90deg,#3b82f6,#6366f1);}
-  .shap-neg{background:linear-gradient(90deg,#ef4444,#ec4899);}
 
   /* Explainability metric rows */
   .expl-grid{display:flex;flex-direction:column;gap:8px;margin-top:4px;}
@@ -556,7 +585,8 @@
     <!-- Scrollable results list -->
     <div class="sidebar-scroll">
       <div id="resultsSection" style="display:none;">
-        <div class="sidebar-label" id="resultsCount">Loaded Results</div>
+        <div class="sidebar-label" id="resultsCount" style="margin-bottom:1px">Loaded Results</div>
+        <div class="drop-hint" style="margin:0 0 6px">Double-click a star to open it</div>
         <div class="result-list" id="resultList"></div>
       </div>
     </div>
@@ -570,12 +600,32 @@
     <div class="welcome" id="welcomeScreen">
       <div class="welcome-icon">🪐</div>
       <h2>Choose a star to begin</h2>
-      <p>Click a star on the left, or type a KOI number to analyse another Kepler star.</p>
+      <p>Double-click a star on the left, or type a KOI number to analyse another Kepler star.</p>
       <div class="welcome-steps">
         <div class="welcome-step"><div class="step-num">1</div>
           <div class="step-text"><strong>Start the full dashboard</strong>: double-click <code>start_dashboard.cmd</code> in the project folder, or run <code>python prototype/server.py</code> and open <code>http://localhost:8000/exoplanet_prototype.html</code>. The example stars then load by themselves.</div></div>
         <div class="welcome-step"><div class="step-num">2</div>
           <div class="step-text"><strong>Without the server</strong>, drag the files from <code>results/stars/</code> into the box on the left. Analysing new stars needs the server.</div></div>
+      </div>
+    </div>
+
+    <!-- Live view: what an analysis is doing and has found so far -->
+    <div id="liveView" style="display:none;flex-direction:column;gap:16px;">
+      <div class="card">
+        <div class="card-header"><span>🔭</span><span class="card-title" id="liveTitle"></span><span class="card-sub" id="liveTime"></span></div>
+        <ol class="live-steps" id="liveSteps"></ol>
+      </div>
+      <div class="card">
+        <div class="card-header"><span>📈</span><span class="card-title">Light curve so far</span><span class="card-sub" id="liveCurveNote"></span></div>
+        <div class="card-body"><div class="plot" id="livePlot" role="img" aria-label="Light curve so far"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span>🏆</span><span class="card-title">Model scores</span><span class="card-sub">0% = false positive · 100% = planet</span></div>
+        <div class="live-scores" id="liveScores"></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span>⭐</span><span class="card-title">Star &amp; Planet Parameters</span><span class="card-sub">NASA Kepler KOI table</span></div>
+        <div class="star-info-grid" id="liveStar"></div>
       </div>
     </div>
 
@@ -598,6 +648,12 @@
         <span id="mismatchDetail" style="margin-left:auto;font-weight:400;font-size:10px;"></span>
       </div>
 
+      <!-- What each model says about this star -->
+      <div class="card" id="scoreCard" style="display:none;">
+        <div class="card-header"><span>⚖️</span><span class="card-title">What does each model say?</span><span class="card-sub">Planet score of this star</span></div>
+        <div class="card-body" id="scoreChart"></div>
+      </div>
+
       <!-- Star information card (visible for live-fetched NASA stars) -->
       <div class="card" id="starInfoCard" style="display:none;">
         <div class="card-header">
@@ -613,24 +669,19 @@
       <div class="card">
         <div class="card-header">
           <span>📈</span>
-          <span class="card-title">Phase-Folded Light Curve</span>
+          <span class="card-title">Light Curve</span>
           <span class="card-sub" id="lcSubtitle">Kepler · 2000 pts</span>
-          <span id="overlayLabel" style="font-size:11px;color:var(--red);margin-left:8px;">● Grad-CAM overlay</span>
         </div>
         <div class="card-body" style="padding-bottom:8px;">
           <div class="plot" id="lcPlot" role="img" aria-label="Folded light curve"></div>
           <div class="detail-grid" id="detailGrid"></div>
-          <div class="gradcam-scale" id="gradcamScale">
-            <span>CNN attention:</span>
-            <div class="gradcam-bar"></div>
-            <span>High (transit region)</span>
-          </div>
         </div>
       </div>
 
       <!-- Two-column results -->
       <div class="results-row">
 
+        <div class="right-col">
         <!-- Left: Model comparison -->
         <div class="card">
           <div class="card-header">
@@ -649,7 +700,7 @@
                   <th class="right">Recall</th>
                   <th class="right">AUC-ROC</th>
                   <th class="right">MCC</th>
-                  <th>CV F1 ± spread</th>
+                  <th class="right">F1 ± spread</th>
                   <th>F1 Score</th>
                   <th class="right">This Star</th>
                 </tr>
@@ -659,6 +710,18 @@
               </tbody>
             </table>
             <div id="tableNote" style="font-size:11px;color:var(--muted);padding:8px 12px;line-height:1.5;"></div>
+          </div>
+        </div>
+
+          <!-- SHAP -->
+          <div class="card">
+            <div class="card-header">
+              <span>🔍</span>
+              <span class="card-title" id="shapTitle">SHAP — XGBoost Feature Importance</span>
+            </div>
+            <div class="card-body">
+              <div class="shap-bars" id="shapBars"></div>
+            </div>
           </div>
         </div>
 
@@ -695,16 +758,6 @@
             </div>
           </div>
 
-          <!-- SHAP -->
-          <div class="card">
-            <div class="card-header">
-              <span>🔍</span>
-              <span class="card-title" id="shapTitle">SHAP — XGBoost Feature Importance</span>
-            </div>
-            <div class="card-body">
-              <div class="shap-bars" id="shapBars"></div>
-            </div>
-          </div>
 
           <!-- Explainability metrics -->
           <div class="card" id="explCard" style="display:none;">
@@ -781,8 +834,9 @@
     <h2 id="doc-read">Read a star</h2>
     <ul>
       <li><strong>Folded light curve:</strong> all orbits laid on top of each other. The transit is at phase 0.5. Dots are the measurements; the line is smoothed for the eye only. The models read the dots, never the line.</li>
-      <li><strong>Close-up:</strong> red marks the points that raised the CNN's planet score (Grad-CAM).</li>
-      <li><strong>Four views:</strong> purple marks where the BiLSTM looks (attention). Different odd and even dips, or a dip half an orbit later, point to two stars.</li>
+      <li><strong>What does each model say?</strong> A blue bar to the right means planet, a red bar to the left means false positive. The longer the bar, the surer the model.</li>
+      <li><strong>Grey area:</strong> the time of the transit. <strong>Purple strip:</strong> dark where a network looked most (Grad-CAM for the CNN, attention for the BiLSTM).</li>
+      <li><strong>Two stars instead of a planet?</strong> Unequal dips, or a second dip half an orbit later, point to two stars.</li>
       <li><strong>SHAP bars:</strong> why XGBoost + measured values decided so. Blue pushes towards planet, red towards false positive.</li>
       <li><strong>TP, TN, FP, FN:</strong> planet found, false positive caught, false alarm, planet missed. Candidates get no such mark, because NASA has not decided yet.</li>
     </ul>
@@ -968,13 +1022,32 @@ async function loadExamples() {
   try {
     const stars = await exampleStars();
     stars.forEach(d => { loaded[d.id] = d; });
-    const first = stars.find(d => d.label === 'planet' && verdictOf(d).pred === 'planet') || stars[0];     // open on a found planet
-    if (first) { rebuildList(); selectResult(first.id); }
   } catch (err) { console.info('No example stars:', err.message); }
+  if (current) return rebuildList();                                                // something was opened meanwhile
+  const last = lastOpened();
+  if (last && !loaded[last.id]) loaded[last.id] = last;                              // e.g. a star analysed by the user
+  const stars = Object.values(loaded);
+  const first = last || stars.find(d => d.label === 'planet' && verdictOf(d).pred === 'planet') || stars[0];     // first visit: a found planet
+  if (!first) return;
+  rebuildList(); selectResult(first.id);
+  document.querySelector('.result-btn.active')?.scrollIntoView({block: 'nearest'});
+}
+
+// The browser keeps the signal that was opened last, with its data, because the examples do not include every star.
+function lastOpened() {
+  try { const d = JSON.parse(localStorage.getItem('lastSignal')); return d && typeof d.id === 'string' ? d : null; } catch { return null; }
+}
+function rememberOpened(d) {
+  try { localStorage.setItem('lastSignal', JSON.stringify(d)); } catch { /* private window or file too large: nothing is remembered */ }
 }
 document.addEventListener('DOMContentLoaded', loadExamples);
 
 // ── Sidebar list ────────────────────────────────────────────────────────────
+// A mouse needs a double-click, so that a missed click opens nothing. A tap or the Enter key is enough.
+function opensStar(e) {
+  return e.detail !== 1 || e.pointerType === 'touch';
+}
+
 function rebuildList() {
   const ids = Object.keys(loaded);
   const section = document.getElementById('resultsSection');
@@ -1024,7 +1097,7 @@ function rebuildList() {
     const outcomeTag = outcome !== 'unk'
       ? `<span style="font-size:9px;font-weight:700;color:${oc[outcome]};margin-left:3px;border:1px solid ${oc[outcome]};border-radius:3px;padding:0 3px;">${outcome}</span>` : '';
     const f1 = d.verdict ? `score ${(d.verdict.prob*100).toFixed(0)}%` : '';
-    return `<button class="result-btn" id="rb-${CSS.escape(id)}" onclick="selectResult('${id.replace(/'/g,"\'")}')">
+    return `<button class="result-btn${id === current?.id ? ' active' : ''}" id="rb-${CSS.escape(id)}" title="Double-click to open" onclick="opensStar(event) && selectResult('${id.replace(/'/g,"\'")}')">
       <div class="result-dot" style="background:${dotColor}"></div>
       <div class="result-info">
         <div class="result-name">${id}${outcomeTag}</div>
@@ -1036,8 +1109,9 @@ function rebuildList() {
 
 // ── Select & render a result ────────────────────────────────────────────────
 function selectResult(id) {
+  if (!loaded[id]) return;
   current = loaded[id];
-  if (!current) return;
+  rememberOpened(current);
 
   // Update sidebar active state
   document.querySelectorAll('.result-btn').forEach(b => b.classList.remove('active'));
@@ -1046,11 +1120,13 @@ function selectResult(id) {
 
   // Show results view, hide welcome
   document.getElementById('welcomeScreen').style.display = 'none';
+  document.getElementById('liveView').style.display = 'none';
   renderBanner(current);
   const rv = document.getElementById('resultsView');
   rv.style.display = 'flex';
 
   renderInfoBar(current);
+  renderScores(current);
   renderStarInfo(current);
   renderLightCurve(current);
   renderModelTable(current);
@@ -1139,13 +1215,11 @@ function renderLightCurve(d) {
     d._liveFromNASA ? '' : `${d.mission||'Kepler'} · ${(d.nPoints||2000).toLocaleString()} pts (phase-folded)`;
 
   const old = !d.final && !d._liveFromNASA;
-  document.getElementById('overlayLabel').style.display = old ? '' : 'none';
-  document.getElementById('gradcamScale').style.display = old ? '' : 'none';
   document.getElementById('detailGrid').style.display = d.final ? 'grid' : 'none';
 
   if (d.final) {
-    document.getElementById('lcSubtitle').textContent = 'Brightness change over one orbit · dots: measured, line: smoothed';
-    lcData = {raw: d.flux, gradcam: [], N: d.flux.length, q: durationShare(d)};
+    document.getElementById('lcSubtitle').textContent = 'All orbits laid on top of each other';
+    lcData = {raw: d.flux, N: d.flux.length, q: durationShare(d), period: d.star_params?.period, known: !!d.star_params?.duration};
     drawLC();
     renderDetails(d);
   } else if (old && d.flux400 && (d.gradcam400 || d.bilstmAttention400)) {
@@ -1171,9 +1245,10 @@ function durationShare(d) {
 // Smooth line through noisy points: at every point a parabola is fitted to its neighbours
 // (Gaussian weights). Unlike a plain average this keeps the depth of a dip.
 // w = points per transit. The weights are narrow near the transit (centre c) and never wider
-// than half a transit, so that a second dip anywhere else stays visible too.
+// than half a transit, so that a second dip anywhere else stays visible too. They also have a
+// fixed upper limit, because NASA lists a much too long transit for a few stars.
 function smoothLine(y, w, c, wrap) {
-  const n = y.length, inside = Math.max(1, w / 10), outside = Math.max(inside, Math.min(20, w / 2));
+  const n = y.length, inside = Math.max(1, Math.min(10, w / 10)), outside = Math.max(inside, Math.min(20, w / 2));
   const at = j => y[wrap ? (j + n) % n : j < 0 ? -j : j >= n ? 2 * n - 2 - j : j];
   return y.map((_, i) => {
     const far = c === null ? 0 : Math.min(1, Math.max(0, Math.abs(i - c) / w - .75));
@@ -1189,55 +1264,86 @@ function smoothLine(y, w, c, wrap) {
 
 // Close-up with Grad-CAM, and the four views with the attention of the BiLSTM.
 function renderDetails(d) {
-  const names = {primary: 'All transits', odd: 'Odd transits', even: 'Even transits', secondary: 'Half an orbit later'};
-  const hours = d.star_params?.duration || null, period = (d.star_params?.period || 0) * 24;
-  const closeWidth = d.local.to_phase - d.local.from_phase;
-  const panels = [{title: 'Close-up, as the CNN sees it', y: d.local.flux, w: d.local.gradcam, rgb: '220,38,38', what: 'Grad-CAM',
-      per: d.local.flux.length * durationShare(d) / closeWidth, half: closeWidth * period / 2},
-    ...Object.keys(names).map(k => ({title: names[k], y: d.views[k].flux, w: d.views[k].attention, rgb: '124,58,237', what: 'Attention',
-      per: 20, half: hours ? 2.5 * hours : 0}))];                 // each view spans 5 transit durations
-  const grid = document.getElementById('detailGrid');
-  grid.innerHTML = panels.map((p, i) => `<div><div class="detail-title">${p.title}</div><div class="plot" id="detail${i}" role="img" aria-label="${p.title}"></div></div>`).join('')
-    + `<div class="detail-note"><strong>Dots</strong>: the values the models read. <strong>Line</strong>: the same values smoothed for the eye only; the models never see it.
-       <span style="color:var(--red)">Red</span>: points that raised the CNN's planet score (Grad-CAM).
-       <span style="color:var(--accent2)">Purple</span>: where the BiLSTM looks (attention). A planet has equal odd and even dips and a flat line half an orbit later.</div>`;
-  const four = panels.slice(1), all = four.flatMap(p => p.y), peak = Math.max(...four.flatMap(p => p.w));
-  panels.forEach((p, i) => drawPlot(document.getElementById('detail' + i), {
-    y: p.y, line: smoothLine(p.y, p.per, null, false), height: 150, left: 10,
-    lo: i ? Math.min(...all) : Math.min(...p.y), hi: i ? Math.max(...all) : Math.max(...p.y),     // the four views share one scale
-    shades: [{w: p.w, rgb: p.rgb, peak: i ? peak : Math.max(...p.w, .001), alpha: .3}],
-    ticks: p.half ? [-1, 0, 1].map(f => [(f * .8 + 1) / 2, f ? (f * .8 * p.half).toFixed(1) + ' h' : '0']) : [[.5, 'transit']],
-    tip: j => (p.half ? `${((j / (p.y.length - 1) * 2 - 1) * p.half).toFixed(1)} h from centre<br>` : '') + `${p.what}: ${(p.w[j] / (i ? peak : Math.max(...p.w, .001)) * 100).toFixed(0)}% of its peak`,
-  }));
+  const v = d.views, sp = d.star_params || {}, hours = sp.duration || null, blue = '#2563eb', orange = '#eb6834';
+  const width = d.local.to_phase - d.local.from_phase, closeHalf = width * (sp.period || 0) * 24 / 2, q = durationShare(d) / width / 2;
+  const middle = k => { const m = v[k].flux.slice(46, 55).sort((a, b) => a - b); return -m[4]; };           // depth in units of the main dip
+  // Noise margin of that middle value (a median of 9 points), from the scatter outside the transit.
+  const margin = k => { const o = v[k].flux.filter((_, i) => Math.abs(i - 50) > 14), a = o.reduce((x, y) => x + y) / o.length; return 1.25 * Math.sqrt(o.reduce((x, y) => x + (y - a) ** 2, 0) / o.length) / 3 * 2; };
+  const share = k => `${Math.round(Math.max(0, middle(k)) * 100)}% ± ${Math.max(1, Math.round(margin(k) * 100))}%`;
+  const gap = Math.abs(middle('odd') - middle('even')), apart = gap > .05 && gap > Math.hypot(margin('odd'), margin('even'));
+  const all = Object.values(v).flatMap(p => p.flux), lo = Math.min(...all), hi = Math.max(...all), peak = Math.max(...Object.values(v).flatMap(p => p.attention));
+  const line = (k, color, name) => ({y: v[k].flux, line: smoothLine(v[k].flux, 20, null, false), color, name});
+  const strip = (k, name) => ({w: v[k].attention, peak, name});
+  const view = {lo, hi, height: 170, left: 58, band: [.4, .6], levels: [[0, 'normal'], [-1, 'main dip']].filter(([y]) => y >= lo && y <= hi), yTitle: 'Brightness',
+    ticks: hours ? timeTicks(2.5 * hours, 'h') : [[.5, '0']]};                                               // each view spans 5 transit durations
+  const at = j => hours ? `${((j / 100 - .5) * 5 * hours).toFixed(1)} h from the middle<br>` : '', of = y => `${(-y * 100).toFixed(0).replace(/^-0$/, '0')}% of the main dip`;
+  const c = d.local.flux, g = d.local.gradcam;
+  const panels = [
+    ['What shape is the dip?', 'A planet usually gives a U with a flat bottom. A pointed V is typical of two stars that only graze each other.',
+      {...view, series: [line('primary', blue, 'all transits')], strips: [strip('primary', 'where the BiLSTM looked')], xTitle: 'Time from the middle of the transit', tip: j => at(j) + of(v.primary.flux[j])}],
+    ['Is every second dip the same?', `Here: 1st, 3rd, 5th… dips reach <b>${share('odd')}</b> and 2nd, 4th, 6th… <b>${share('even')}</b> of the main dip, ${apart ? 'more apart than the noise explains' : gap > .05 ? 'equal within the noise' : 'practically equal'}. A planet gives equal dips. Two different stars often give unequal ones.`,
+      {...view, series: [{...line('odd', blue, '1st, 3rd, 5th…'), wide: 4.5}, line('even', orange, '2nd, 4th, 6th…')], strips: [strip('odd', 'BiLSTM: 1st, 3rd, 5th…'), strip('even', 'BiLSTM: 2nd, 4th, 6th…')], xTitle: 'Time from the middle of the transit',
+        tip: j => at(j) + `1st, 3rd…: ${of(v.odd.flux[j])}<br>2nd, 4th…: ${of(v.even.flux[j])}`}],
+    ['Is there a second dip half an orbit later?', `Here: <b>${share('secondary')}</b> of the main dip, ${middle('secondary') > Math.max(.02, margin('secondary')) ? 'more than the noise explains' : 'nothing clear'}. A clear dip in the grey area means that the companion shines itself, so it is usually a star.`,
+      {...view, bandName: 'where it would be', series: [line('secondary', blue, 'half an orbit later')], strips: [strip('secondary', 'where the BiLSTM looked')], xTitle: 'Time from the point half an orbit after the transit', tip: j => at(j) + of(v.secondary.flux[j])}],
+    ['Where did the CNN look?', `This is the close-up that the CNN reads, in its own scale. ${(d.gradcam_inside[0] * 100).toFixed(0)}% of what raised its planet score lies inside the transit.`,
+      {series: [{y: c, line: smoothLine(c, c.length * q * 2, null, false), color: blue, name: 'close-up'}], lo: Math.min(...c), hi: Math.max(...c), height: 170, left: 58, band: [Math.max(0, .5 - q), Math.min(1, .5 + q)], yTitle: 'Brightness',
+        ticks: closeHalf ? timeTicks(closeHalf, 'h') : [[.5, '0']], strips: [{w: g, peak: Math.max(...g, .001), name: 'where the CNN looked'}], xTitle: 'Time from the middle of the transit',
+        tip: j => `${closeHalf ? `${((j / (c.length - 1) * 2 - 1) * closeHalf).toFixed(1)} h from the middle<br>` : ''}Importance: ${(g[j] / Math.max(...g, .001) * 100).toFixed(0)}% of its peak`}]];
+  document.getElementById('detailGrid').innerHTML = panels.map(([title, text], i) => `<section class="detail"><h4>${title}</h4><p>${text}</p><div class="plot" id="detail${i}" role="img" aria-label="${title}"></div></section>`).join('')
+    + `<div class="detail-note"><strong>How to read the charts:</strong> dots are the measured values the models read; the line is the same data smoothed for the eye only.
+       Grey marks the transit. ± is the margin due to noise. The <span style="color:#6d28d9;font-weight:600">purple strip</span> is dark where a network paid most attention.</div>`;
+  panels.forEach(([, , o], i) => drawPlot(document.getElementById('detail' + i), o));
 }
 
-// One plot as SVG: shading, light grid, measured dots, smooth line and a value under the mouse.
+// One plot as SVG: transit marked in grey, light grid, measured dots, smooth lines, a value under
+// the mouse, and below it strips that are dark where a network looked.
 // The drawing stretches with its box while lines, dots and text keep their size, so it is
 // sharp at every width and never has to be drawn again.
 function drawPlot(box, o) {
-  const n = o.y.length, X = i => +(i / (n - 1) * 1000).toFixed(2), Y = v => +(4 + (o.hi - v) / ((o.hi - o.lo) || 1) * 92).toFixed(2);
-  const path = (d, stroke, width) => `<path d="${d}" stroke="${stroke}" stroke-width="${width}"/>`, levels = o.levels || [];
-  const shades = o.shades.map((s, k) => {
-    const id = `${box.id}-shade${k}`;
-    return `<linearGradient id="${id}">${s.w.map((v, i) => `<stop offset="${(i / (n - 1)).toFixed(4)}" stop-color="rgb(${s.rgb})" stop-opacity="${(Math.max(0, v) / s.peak * s.alpha).toFixed(3)}"/>`).join('')}</linearGradient><rect width="1000" height="100" fill="url(#${id})"/>`;
-  }).join('');
-  box.style.height = o.height + 'px';
-  box.innerHTML = `<div class="plot-area" style="left:${o.left}px;right:10px">
-    <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">${shades}
-      ${path(o.ticks.map(([f]) => `M${f * 1000} 0V100`).join('') + levels.map(([v]) => `M0 ${Y(v)}H1000`).join(''), '#e2e8f0', 1)}
-      ${path(o.y.map((v, i) => `M${X(i)} ${Y(v)}h0`).join(''), 'rgba(71,85,105,.35)', n > 500 ? 2 : 3)}
-      ${path('M' + o.line.map((v, i) => `${X(i)} ${Y(v)}`).join('L'), '#2563eb', 2)}
+  const series = o.series, n = series[0].y.length, X = i => +(i / (n - 1) * 1000).toFixed(2);
+  const Y = v => +(4 + (o.hi - v) / ((o.hi - o.lo) || 1) * 92).toFixed(2), levels = o.levels || [], strips = o.strips || [];
+  const path = (d, stroke, width, more = '') => `<path d="${d}" stroke="${stroke}" stroke-width="${width}"${more}/>`;
+  const [b0, b1] = o.band || [0, 0];
+  const legend = [...series.map(q => `<span><i class="key-line" style="background:${q.color}"></i>${q.name}</span>`),
+    '<span><i class="key-dots"></i>measured</span>', o.band ? `<span><i class="key-band"></i>${o.bandName || 'during the transit'}</span>` : ''].join('');
+  box.style.height = 'auto';
+  box.innerHTML = `<div class="plot-top"><b>${o.yTitle || ''}</b><div class="plot-legend">${legend}</div></div>
+    <div class="plot-area" style="height:${o.height}px;margin-left:${o.left}px">
+    <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
+      ${o.band ? `<rect x="${b0 * 1000}" width="${(b1 - b0) * 1000}" height="100" fill="#e2e8f0" fill-opacity=".75"/>` : ''}
+      ${path(levels.map(([v]) => `M0 ${Y(v)}H1000`).join('') || 'M0 0', '#e2e8f0', 1)}
+      ${series.map(q => path(q.y.map((v, i) => `M${X(i)} ${Y(v)}h0`).join(''), q.color, n > 500 ? 2 : 3.5, ' stroke-opacity=".3"')).join('')}
+      ${series.map(q => path('M' + q.line.map((v, i) => `${X(i)} ${Y(v)}`).join('L'), q.color, q.wide || 2)).join('')}
     </svg>
     ${o.ticks.map(([f, text]) => `<span class="plot-x" style="left:${f * 100}%">${text}</span>`).join('')}
     ${levels.map(([v, text]) => `<span class="plot-y" style="top:${Y(v)}%">${text}</span>`).join('')}
-    <div class="plot-tip"></div></div>`;
-  const area = box.firstElementChild, tip = area.lastElementChild;
+    ${o.note ? `<span class="plot-note" style="left:${Math.min(b1 * 100 + 1, 70)}%">${o.note}</span>` : ''}
+    <div class="plot-tip"></div></div>
+    <div class="plot-xtitle" style="margin-left:${o.left}px">${o.xTitle || ''}</div>
+    ${strips.map(t => `<div class="plot-strip" style="margin-left:${o.left}px"><div style="background:linear-gradient(90deg,${
+      t.w.map((v, i) => `rgba(109,40,217,${(.06 + .94 * Math.min(1, Math.max(0, v) / t.peak)).toFixed(3)}) ${(i / (t.w.length - 1) * 100).toFixed(1)}%`).join(',')})"></div><span>${t.name}</span></div>`).join('')}`;
+  const area = box.querySelector('.plot-area'), tip = area.lastElementChild;
   area.onmouseleave = () => { tip.style.display = 'none'; };
   area.onmousemove = e => {
     const a = area.getBoundingClientRect(), f = Math.min(1, Math.max(0, (e.clientX - a.left) / a.width));
     tip.innerHTML = o.tip(Math.round(f * (n - 1))); tip.style.display = 'block';
     tip.style.left = Math.min(f * a.width + 10, a.width - tip.offsetWidth) + 'px';
   };
+}
+
+// Round values between lo and hi for the labels of an axis.
+function roundSteps(lo, hi, about) {
+  const raw = (hi - lo) / about || 1, ten = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 5, 10].map(k => k * ten).find(k => k >= raw * .7), out = [];
+  for (let k = Math.ceil(lo / step); k * step <= hi; k++) out.push(+(k * step).toPrecision(10));
+  return {values: out, digits: Math.max(0, -Math.floor(Math.log10(step) + 1e-9))};
+}
+
+// Labels of a time axis that is centred on the transit; half = its half width.
+function timeTicks(half, unit) {
+  const {values, digits} = roundSteps(-half * .97, half * .97, 5);
+  return values.map(v => [(v / half + 1) / 2, v ? `${v > 0 ? '+' : '−'}${Math.abs(v).toFixed(digits)} ${unit}` : '0']);
 }
 
 function drawLC(message) {
@@ -1247,16 +1353,23 @@ function drawLC(message) {
     box.innerHTML = `<div class="plot-empty">${message || ''}</div>`;
     return;
   }
-  const {raw, gradcam, bilstmAtt, N, q} = lcData, line = smoothLine(raw, N * q, (N - 1) / 2, true);
-  const lo = Math.min(...raw), hi = Math.max(...raw), shades = [];
-  if (bilstmAtt) shades.push({w: bilstmAtt, rgb: '124,58,237', peak: Math.max(...bilstmAtt, .001), alpha: .3});
-  if (gradcam.length === N) shades.push({w: gradcam, rgb: '239,68,68', peak: Math.max(...gradcam, .001), alpha: .35});
-  const digits = Math.max(0, 2 - Math.floor(Math.log10((hi - lo) * 100 || 1)));
-  const pct = v => ((v - 1) * 100).toFixed(digits).replace(/^-(0(\.0*)?)$/, '$1') + '%';
-  drawPlot(box, {y: raw, line, lo, hi, shades, height: 230, left: 62,
-    levels: [hi, (hi + lo) / 2, lo].map(v => [v, pct(v)]),
-    ticks: [0, .25, .5, .75, 1].map(f => [f, f === .5 ? 'Phase 0.5 (transit)' : String(f)]),
-    tip: j => `Phase ${(j / (N - 1)).toFixed(3)}<br>Measured ${pct(raw[j])}<br>Smoothed ${pct(line[j])}`});
+  drawCurve(box, lcData);
+}
+
+function drawCurve(box, {raw, gradcam = [], bilstmAtt, N, q, period, known}) {
+  const line = smoothLine(raw, N * q, (N - 1) / 2, true), lo = Math.min(...raw), hi = Math.max(...raw);
+  const strips = [[gradcam.length === N && gradcam, 'where the CNN looked'], [bilstmAtt, 'where the BiLSTM looked']]
+    .filter(([w]) => w && Math.max(...w) > 0).map(([w, name]) => ({w, name, peak: Math.max(...w)}));
+  const {values, digits} = roundSteps((lo - 1) * 100, (hi - 1) * 100, 4);
+  const pct = (v, k = digits + 1) => ((v - 1) * 100).toFixed(k).replace(/^-(0(\.0*)?)$/, '$1').replace('-', '−') + '%';
+  const band = known === false ? null : [.5 - q / 2, .5 + q / 2], inside = band && line.filter((_, i) => Math.abs(i / (N - 1) - .5) <= q / 2);
+  const days = !period || period >= 2, size = period ? (days ? period : period * 24) : 0, unit = days ? 'days' : 'h';
+  drawPlot(box, {series: [{y: raw, line, color: '#2563eb', name: 'smoothed'}], lo, hi, height: 230, left: 58, band, strips,
+    yTitle: 'Brightness of the star (0% = normal)', levels: values.map(v => [1 + v / 100, pct(1 + v / 100, digits)]),
+    note: inside?.length ? `<b>up to ${pct(Math.min(...inside)).replace('−', '')} dimmer</b>${period ? `<br>for about ${(q * period * 24).toFixed(1)} hours` : ''}` : '',
+    ticks: period ? timeTicks(size / 2, unit) : [0, .25, .5, .75, 1].map(f => [f, String(f)]),
+    xTitle: period ? `Time from the middle of the transit · one full orbit = ${size.toFixed(size < 10 ? 2 : 1)} ${unit}` : 'Phase of the orbit · 0.5 = middle of the transit',
+    tip: j => `${period ? `${((j / (N - 1) - .5) * size).toFixed(2)} ${unit} from the middle` : `Phase ${(j / (N - 1)).toFixed(3)}`}<br>Measured ${pct(raw[j])}<br>Smoothed ${pct(line[j])}`});
 }
 
 // ── Model comparison table ────────────────────────────────────────────────────
@@ -1327,6 +1440,7 @@ function renderModelTable(d) {
     return;
   }
 
+  document.getElementById('modelTable').classList.toggle('final', !!d.final);
   // Build rows: traditional ML models + Deep Learning (CNN + BiLSTM)
   const mlModels = d.models ? Object.entries(d.models) : [['XGBoost', d.xgb]];
   const cnnMetrics = norm(d.cnn);
@@ -1335,7 +1449,7 @@ function renderModelTable(d) {
 
   // Collect all normalised metrics for best-of highlighting
   document.getElementById('tableNote').textContent = d.final
-    ? 'All columns except the last are the results of the thesis: 4,787 Kepler stars, five-fold cross-validation, repeated three times. They are the same for every star. CV F1 is the mean and spread over the three repeats. "This star" shows the planet score: 50% or more means planet. It is not an exact probability.'
+    ? 'All columns except the last are the results of the thesis: 4,787 Kepler stars, five-fold cross-validation, repeated three times. They are the same for every star. F1 is the mean and spread over the three repeats. "This star" shows the planet score: 50% or more means planet. It is not an exact probability.'
       + (d.model_preds['Random Forest'] ? '' : ' The Random Forest is not kept, so it gives no score for new stars.')
     : 'All columns except the last describe the model as a whole and are the same for every star in one run.';
   const allNorm = [...mlModels.map(([,m]) => norm(m)), cnnMetrics, bilstmMetrics];
@@ -1490,18 +1604,18 @@ function renderCNN(d) {
     : `Planet score ${(conf*100).toFixed(1)}%`;
 
   const metrics = [
-    {name:'Accuracy',  val:m.acc,        color:'#3b82f6', fmt: pct},
-    {name:'Precision', val:m.prec,       color:'#8b5cf6', fmt: pct},
-    {name:'Recall',    val:m.rec,        color:'#06b6d4', fmt: pct},
-    {name:'F1 Score',  val:m.f1,         color:'#10b981', fmt: pct},
-    {name:'AUC-ROC',   val:m.auc,        color:'#f59e0b', fmt: pct},
-    {name:'MCC',       val:(m.mcc===null?null:(m.mcc+1)/2), color:'#ec4899', fmt: () => mccFmt(m.mcc)},
+    {name:'Accuracy',  val:m.acc,        color:'var(--accent)', fmt: pct},
+    {name:'Precision', val:m.prec,       color:'var(--accent)', fmt: pct},
+    {name:'Recall',    val:m.rec,        color:'var(--accent)', fmt: pct},
+    {name:'F1 Score',  val:m.f1,         color:'var(--accent)', fmt: pct},
+    {name:'AUC-ROC',   val:m.auc,        color:'var(--accent)', fmt: pct},
+    {name:'MCC',       val:(m.mcc===null?null:(m.mcc+1)/2), color:'var(--accent)', fmt: () => mccFmt(m.mcc)},
   ];
   document.getElementById('cnnMetrics').innerHTML = metrics.map(({name,val,color,fmt}) => `
     <div class="cnn-row">
       <div class="cnn-label-row">
         <span class="cnn-name">${name}</span>
-        <span class="cnn-val" style="color:${color}">${fmt(val)}</span>
+        <span class="cnn-val">${fmt(val)}</span>
       </div>
       <div class="cnn-bar-bg"><div class="cnn-bar" style="background:${color}" data-target="${val===null?0:Math.min(Math.max(val*100,0),100)}"></div></div>
     </div>`).join('');
@@ -1572,18 +1686,18 @@ function renderBiLSTM(d) {
     : `Planet score ${(conf*100).toFixed(1)}%`;
 
   const metrics = [
-    {name:'Accuracy',  val:m.acc,        color:'#3b82f6', fmt: pct},
-    {name:'Precision', val:m.prec,       color:'#8b5cf6', fmt: pct},
-    {name:'Recall',    val:m.rec,        color:'#06b6d4', fmt: pct},
-    {name:'F1 Score',  val:m.f1,         color:'#10b981', fmt: pct},
-    {name:'AUC-ROC',   val:m.auc,        color:'#f59e0b', fmt: pct},
-    {name:'MCC',       val:(m.mcc===null?null:(m.mcc+1)/2), color:'#ec4899', fmt: () => mccFmt(m.mcc)},
+    {name:'Accuracy',  val:m.acc,        color:'var(--accent)', fmt: pct},
+    {name:'Precision', val:m.prec,       color:'var(--accent)', fmt: pct},
+    {name:'Recall',    val:m.rec,        color:'var(--accent)', fmt: pct},
+    {name:'F1 Score',  val:m.f1,         color:'var(--accent)', fmt: pct},
+    {name:'AUC-ROC',   val:m.auc,        color:'var(--accent)', fmt: pct},
+    {name:'MCC',       val:(m.mcc===null?null:(m.mcc+1)/2), color:'var(--accent)', fmt: () => mccFmt(m.mcc)},
   ];
   document.getElementById('bilstmMetrics').innerHTML = metrics.map(({name,val,color,fmt}) => `
     <div class="cnn-row">
       <div class="cnn-label-row">
         <span class="cnn-name">${name}</span>
-        <span class="cnn-val" style="color:${color}">${fmt(val)}</span>
+        <span class="cnn-val">${fmt(val)}</span>
       </div>
       <div class="cnn-bar-bg"><div class="cnn-bar" style="background:${color}" data-target="${val===null?0:Math.min(Math.max(val*100,0),100)}"></div></div>
     </div>`).join('');
@@ -1649,26 +1763,46 @@ function renderBiLSTM(d) {
 
 // ── SHAP bars ─────────────────────────────────────────────────────────────────
 function renderSHAP(d) {
-  document.getElementById('shapTitle').textContent = d.final ? 'SHAP — why XGBoost + measured values decided so' : 'SHAP — XGBoost Feature Importance';
-  const shap = (d.shap || []).slice(0, 8)
-    .filter(f => numOrNull(f.val) !== null);
+  document.getElementById('shapTitle').textContent = d.final ? 'Why did XGBoost + measured values decide so?' : 'SHAP — XGBoost Feature Importance';
+  const shap = (d.shap || []).slice(0, 8).filter(f => numOrNull(f.val) !== null), box = document.getElementById('shapBars');
   if (shap.length === 0) {
-    document.getElementById('shapBars').innerHTML = '<div style="font-size:11px;color:var(--muted);">No SHAP values for this star.</div>';
+    box.innerHTML = '<div style="font-size:11px;color:var(--muted);">No SHAP values for this star.</div>';
     return;
   }
-  const maxVal = Math.max(...shap.map(f => Math.abs(f.val)), 0.001);
-  document.getElementById('shapBars').innerHTML = shap.map(f => {
-    const name = f.feature || f.feat || '?';   // support both export key names
-    const pos  = f.pos !== undefined ? f.pos : f.val >= 0;
-    const barPct = Math.min(Math.abs(f.val) / maxVal * 100, 100);
-    const lbl  = Math.abs(f.val) > 1 ? Math.abs(f.val).toFixed(3) : Math.abs(f.val).toFixed(2);
-    return `<div class="shap-row">
-      <span class="shap-feat">${name}</span>
-      <div class="shap-bar-wrap">
-        <div class="shap-bar ${pos?'shap-pos':'shap-neg'}" data-target="${barPct}" style="width:0%">${lbl}</div>
-      </div>
-    </div>`;
-  }).join('');
+  const max = Math.max(...shap.map(f => Math.abs(f.val)), 0.001);
+  box.innerHTML = sideBars(shap.map(f => {
+    const name = f.feature || f.feat || '?', toPlanet = f.pos !== undefined ? f.pos : f.val >= 0, size = Math.abs(f.val);
+    return {name: FEATURES[name] || name, title: name, part: (toPlanet ? 1 : -1) * size / max, text: (toPlanet ? '+' : '−') + size.toFixed(2)};
+  }), 'speaks against a planet', '', 'speaks for a planet')
+    + '<div class="detail-note" style="margin-top:10px">The eight facts with the most influence on this star (SHAP values). A longer bar means more influence. Point at a name to see its technical name.</div>';
+}
+
+// What the features of XGBoost measure, in plain words.
+const FEATURES = {
+  'centre of light: significance': 'How surely the light shifts to another place', 'centre of light: distance': 'How far the light shifts', 'signal: depth': 'Depth of the dip (measured)',
+  'signal: period': 'Length of the orbit', 'signal: duration': 'Duration of the transit', 'star: temperature': 'Temperature of the star', 'star: radius': 'Size of the star', 'size of the object': 'Size of the object',
+  transit_depth: 'Depth of the dip', transit_duration: 'Width of the dip', transit_fill: 'Width of the dip (share of the orbit)', transit_count: 'Width of the dip (points)', snr: 'Dip compared with the noise', snr_robust: 'Dip compared with the noise (robust)',
+  depth_snr: 'Dip compared with all scatter', even_odd_diff: 'Difference between every second dip', secondary_depth: 'Second dip half an orbit later', secondary_ratio: 'Second dip compared with the main dip', half_period_depth: 'Lowest point half an orbit later',
+  sec03_ratio: 'Dip near phase 0.3', sec07_ratio: 'Dip near phase 0.7', flat_fraction: 'How flat the bottom of the dip is', bottom_flatness: 'Scatter at the bottom of the dip', vshape_index: 'How pointed the dip is', ld_proxy: 'Curvature of the dip',
+  ingress_proxy: 'How steeply the dip begins and ends', transit_symmetry: 'Difference between both halves of the dip', transit_phase_shift: 'Lowest point away from the expected time', centroid_skew: 'Skewness of the brightness values', kurtosis: 'Extreme brightness values',
+  mean: 'Average brightness', std: 'Scatter of the brightness', fold_quality: 'Variance of the brightness', p5_p95_range: 'Range of the brightness', oot_range: 'Changes outside the transit', scatter_ratio: 'Scatter inside compared with outside the dip',
+  in_out_noise_diff: 'Extra scatter inside the dip', outlier_fraction: 'Extreme points outside the transit',
+};
+
+// Bars that grow from a middle line: blue to the right for a planet, red to the left against it.
+function sideBars(rows, left, middle, right) {
+  return `<div class="side-bars"><span></span><div class="side-axis"><span>← ${left}</span><b>${middle}</b><span>${right} →</span></div><span></span>`
+    + rows.map(b => `<span class="side-name${b.strong ? ' strong' : ''}" title="${b.title || ''}">${b.name}</span><div class="side-track${b.strong ? ' strong' : ''}"><div style="${b.part >= 0 ? 'left:50%' : 'right:50%'};width:${Math.min(50, Math.abs(b.part) * 50).toFixed(1)}%;background:${b.part >= 0 ? '#2563eb' : '#dc3c3d'}"></div></div><span class="side-value">${b.text}</span>`).join('') + '</div>';
+}
+
+function renderScores(d) {
+  const p = d.model_preds || {}, order = ['Average of BiLSTM and XGBoost', 'BiLSTM', 'XGBoost + measured values', 'DualView CNN', 'XGBoost', 'Random Forest'].filter(n => p[n]);
+  document.getElementById('scoreCard').style.display = d.final ? '' : 'none';
+  if (!d.final) return;
+  const votes = order.slice(1).filter(n => p[n].pred === 'planet').length;
+  document.getElementById('scoreChart').innerHTML = sideBars(order.map((n, i) => ({name: i ? n : 'Final answer: average of BiLSTM and XGBoost', strong: !i, part: (p[n].prob - .5) * 2,
+      text: `<b>${(p[n].prob * 100).toFixed(Math.abs(p[n].prob - .5) < .01 ? 1 : 0)}%</b> ${p[n].pred === 'planet' ? 'planet' : 'false positive'}`})), 'false positive', '50%', 'planet')
+    + `<div class="detail-note" style="margin-top:10px">${votes} of ${order.length - 1} single models say planet. The final answer is the average of BiLSTM and XGBoost + measured values, the best system of the thesis. A bar near the middle line means that the model is unsure.</div>`;
 }
 
 // ── Explainability metrics ─────────────────────────────────────────────────────
@@ -1847,11 +1981,12 @@ async function fetchById() {
       throw new Error('Format not recognised. Use a KOI such as K00755.01 or a TESS number such as TIC 394137592.');
     }
 
-    let starData;
+    let starData, stayed = true;
     if (isKOI) {
       const koi = raw.replace(/\s/g,'').toUpperCase();
-      status.textContent = `⏳ Downloading ${koi} and running the models. This can take a minute or two…`;
-      starData = await analyseKOI(koi) || await fetchKOI(koi);
+      const stop = showProgress(status, koi);
+      try { starData = await analyseKOI(koi); } finally { stayed = stop(); }
+      if (!starData) { status.textContent = '⏳ Asking NASA…'; starData = await fetchKOI(koi); }
     } else {
       const ticNum = raw.replace(/tic\s*/i,'').trim();
       starData = await fetchTIC(ticNum);
@@ -1860,7 +1995,7 @@ async function fetchById() {
     const id = starData.id;
     loaded[id] = starData;
     rebuildList();
-    selectResult(id);
+    if (stayed) selectResult(id);                 // whoever opened another star meanwhile stays there
 
     status.className = 'fetch-status ok';
     status.textContent = starData.final
@@ -1872,6 +2007,86 @@ async function fetchById() {
   } finally {
     btn.disabled = false;
   }
+}
+
+// Shows what the server is doing with this star, twice a second. Returns a function that ends it
+// and tells whether the visitor is still there (true) or has opened another star (false).
+function showProgress(box, koi) {
+  box.innerHTML = '<div class="prog-text"></div><div class="prog-track" role="progressbar" aria-label="Progress of the analysis" aria-valuemin="0" aria-valuemax="100"><div class="prog-fill"></div></div><div class="prog-foot"><span class="prog-time"></span><button type="button" class="prog-open">Show live view</button></div>';
+  const [text, track, foot] = box.children, [time, open] = foot.children, start = Date.now();
+  const view = document.getElementById('liveView'), results = document.getElementById('resultsView');
+  let step = 'Starting', share = 0, busy = false, shown = false, ended = false, last = {};
+  const show = () => {
+    shown = true; view.style.display = 'flex'; results.style.display = 'none';
+    document.getElementById('welcomeScreen').style.display = 'none';
+    document.querySelectorAll('.result-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('mainContent').scrollTop = 0;
+    drawLive(koi, last, true);
+  };
+  open.onclick = show;
+  const draw = () => {
+    text.textContent = `${koi}: ${step}…`;
+    track.firstChild.style.transform = `scaleX(${Math.max(share, 0.02)})`;
+    track.setAttribute('aria-valuenow', Math.round(share * 100));
+    time.textContent = document.getElementById('liveTime').textContent = `${Math.round((Date.now() - start) / 1000)} s`;
+    open.style.visibility = last.text && view.style.display === 'none' ? 'visible' : 'hidden';
+  };
+  const ask = async () => {
+    draw();
+    if (busy || !location.protocol.startsWith('http')) return;
+    busy = true;
+    try {
+      const r = await fetch('/progress?koi=' + encodeURIComponent(koi));
+      const d = r.ok ? await r.json() : {};
+      if (d.text && !ended) {
+        step = d.text; share = Math.max(share, d.share); last = d;
+        if (!shown && Date.now() - start > 450) show();    // a star that is ready at once needs no live view
+        else if (view.style.display !== 'none') drawLive(koi, d);
+      }
+    } catch (err) { /* the analysis itself reports a lost server */ }
+    busy = false;
+  };
+  ask();
+  const timer = setInterval(ask, 500);
+  return () => {
+    ended = true; clearInterval(timer);
+    const there = !shown || view.style.display !== 'none';
+    if (shown && there) { view.style.display = 'none'; results.style.display = current ? 'flex' : 'none'; if (current) document.getElementById('rb-' + CSS.escape(current.id))?.classList.add('active'); else document.getElementById('welcomeScreen').style.display = ''; }
+    return there;
+  };
+}
+
+// Fills the live view with everything found so far. Parts that did not change are left alone.
+let liveDrawn = {};
+function drawLive(koi, d, afresh) {
+  if (afresh) liveDrawn = {};
+  const part = (id, value, draw) => {
+    const key = JSON.stringify(value ?? null);
+    if (liveDrawn[id] !== key) { liveDrawn[id] = key; draw(document.getElementById(id)); }
+  };
+  const now = d.stage || 0, files = d.files, sc = d.scores || {}, percent = v => (v * 100).toFixed(1) + '%';
+  const steps = [["NASA's values of the star", ''],
+    ['Download the light curve', files ? `${files[0]} of ${files[1]} files` : now > 1 ? 'already on this computer' : ''],
+    ['Fold all orbits on top of each other', ''], ['XGBoost', ''], ['CNN', ''], ['BiLSTM', '']];
+  document.getElementById('liveTitle').textContent = `Analysing ${koi}`;
+  part('liveSteps', [now, files], el => {
+    el.innerHTML = steps.map(([name, note], i) => `<li class="${i < now ? 'done' : i === now ? 'now' : ''}"${i === now ? ' aria-current="step"' : ''}><span class="live-dot">${i < now ? '✓' : i + 1}</span><span>${name}${note ? `<small>${note}</small>` : ''}</span></li>`).join('');
+  });
+  part('livePlot', d.curve, el => {
+    if (d.curve) drawCurve(el, {raw: d.curve, N: d.curve.length, q: durationShare(d), period: d.star_params?.period});
+    else { el.style.height = '290px'; el.innerHTML = '<div class="plot-empty">The curve appears with the first downloaded file</div>'; }
+  });
+  document.getElementById('liveCurveNote').textContent = !d.curve ? '' : now > 2 || !files ? 'complete' : `from ${files[0]} of ${files[1]} files`;
+  part('liveScores', [now, sc], el => {
+    el.innerHTML = [['XGBoost', 3], ['XGBoost + measured values', 3], ['DualView CNN', 4], ['BiLSTM', 5]].map(([name, stage]) => {
+      const v = sc[name], text = v !== undefined ? percent(v) : stage === now ? 'running…' : 'waiting';
+      return `<div class="live-score"><span>${name}</span><div class="prog-track"><div class="prog-fill" style="transform:scaleX(${v ?? 0})"></div></div><b class="${v === undefined ? 'si-na' : ''}">${text}</b></div>`;
+    }).join('');
+  });
+  part('liveStar', d.star_params, el => {
+    const p = d.star_params, label = {CONFIRMED: 'planet', 'FALSE POSITIVE': 'false_positive'}[p?.disposition];
+    el.innerHTML = p ? starCards({id: koi, label}, p) : '<div class="si-na" style="grid-column:1/-1;padding:8px 0">Waiting for NASA…</div>';
+  });
 }
 
 // The local server downloads the light curve and runs the models. Returns null when
@@ -1986,6 +2201,11 @@ function renderStarInfo(d) {
     document.getElementById('liveNote').style.display = 'none';
   }
 
+  document.getElementById('starInfoGrid').innerHTML = starCards(d, p);
+}
+
+// The value cards of a star; p holds NASA's values.
+function starCards(d, p) {
   function val(v, decimals, unit) {
     if (v === null || v === undefined || (typeof v === 'number' && isNaN(v)))
       return `<span class="si-na">Unavailable</span>`;
@@ -2025,7 +2245,7 @@ function renderStarInfo(d) {
     {label:'Disposition Score',  value: val(p.score, 3)},
   ];
 
-  document.getElementById('starInfoGrid').innerHTML = items.map(({label, value}) => `
+  return items.map(({label, value}) => `
     <div class="si-card">
       <div class="si-label">${label}</div>
       <div class="si-value">${value}</div>

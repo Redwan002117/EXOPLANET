@@ -110,7 +110,16 @@ format: `K`, five digits, a dot and two digits. A score near 0.5 means the syste
 ## 6. Use the prototype
 
 On Windows, double-click `start_dashboard.cmd` in the project folder. It starts the server and opens the page; close its
-window to stop it. On other systems, run:
+window to stop it.
+
+**On a new computer** the same double-click is enough; nothing has to be installed before. It needs Windows 10 or 11
+(64 bit), internet and about 1.5 GB of disk space. If you got the project as a ZIP file, choose **Extract All** first.
+The starter lists what is missing and asks before it installs anything: Python 3.13 for your user account, if no suitable
+Python is found, and the packages of `requirements-dashboard.txt` in the folder `.venv`. This takes a few minutes and
+happens only once. Windows may warn about a file from the internet; then choose **More info > Run anyway**.
+To undo it, delete the folder `.venv` and uninstall Python in the Windows settings.
+
+On other systems, install the packages with `pip install -r requirements-dashboard.txt` and run:
 
 ```powershell
 python prototype/server.py
@@ -118,9 +127,16 @@ python prototype/server.py
 
 1. Open <http://localhost:8000/exoplanet_prototype.html>. Fifty example stars load by themselves. The system judged
    eleven of them wrongly. That is far more than its usual 4 in 100, because ten mistakes were added on purpose.
-2. Click a star to see its light curve, the score of each model, Grad-CAM, attention and SHAP charts.
+2. Double-click a star to see its light curve, the score of each model and the charts that explain them. The page
+   opens again with the signal you opened last.
+   - Grey marks the transit. Dots are the measured values; the line is smoothed for the eye only.
+   - The purple strip under a chart is dark where a network looked most (Grad-CAM for the CNN, attention for the BiLSTM).
+   - Blue bars speak for a planet, red bars against one. The longer the bar, the stronger.
+   - "±" is the margin due to noise. Compare two dips only if they differ by more than that.
 3. To analyse another Kepler star, type its KOI number, for example `K00755.01`. The server downloads the light curve
    from NASA and runs the models. The first time can take a minute or two.
+   The main screen fills in as results arrive: NASA's values, the light curve after every downloaded file, then the
+   score of each model. You can open another star meanwhile; **Show live view** brings you back.
 
 The page uses the models of the thesis, kept in `saved_models/final/`. A star of the thesis is scored by a model that
 never saw it. For a TESS number (TIC) the page shows NASA's values only, because the models were tested on Kepler stars.

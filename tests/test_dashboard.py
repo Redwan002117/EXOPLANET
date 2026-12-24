@@ -1,6 +1,7 @@
 """The dashboard must show the thesis models' own answers, and nothing invented."""
 import glob, http.client, json, os, re, shutil, subprocess, sys, threading
 import numpy as np
+import pandas as pd
 import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -69,6 +70,27 @@ def test_server_analyses_only_valid_requests_from_its_own_page(ask, monkeypatch)
     assert seen == ['K00069.01', 'K99999.01']
 
 
+def test_progress_follows_the_real_steps(ask, monkeypatch):
+    import build_dataset as bd
+    koi = db.known().index[0]; seen = []; look = lambda: seen.append(json.loads(ask(f'/progress?koi={koi}')[1]))
+    row = pd.DataFrame([dict(kepoi_name=koi, koi_period=3., koi_time0bk=1., koi_duration=2., koi_disposition="CONFIRMED")]).set_index('kepoi_name', drop=False)
+    t = np.arange(0, 80, .02); f = np.where(np.abs((t - 1 + 1.5) % 3 - 1.5) < 1 / 24, .99, 1.)     # a 1% dip every 3 days
+    def prepare(row, quarters, cache, progress):
+        for i in range(4):
+            progress(i, 3, [t] * i, [f] * i); look()
+        return (np.ones(2000),)
+    monkeypatch.setattr(db, 'table', lambda: row); monkeypatch.setattr(bd, 'prepare', prepare)
+    monkeypatch.setattr(bd, 'add_star_properties', lambda d, cache: d.assign(radius=1., teff=5000.))
+    monkeypatch.setattr(db, 'payload', lambda row, flux, tell: tell('Running XGBoost', .82, 3) or look() or {'origin': ''})
+    db.analyse(koi)
+    assert [s['text'][-11:] for s in seen[:3]] == ['file 1 of 3', 'file 2 of 3', 'file 3 of 3']
+    assert 'curve' not in seen[0] and seen[0]['star_params']['period'] == 3 and [s['files'] for s in seen[:4]] == [[0, 3], [1, 3], [2, 3], [3, 3]]
+    c = seen[1]['curve']; assert len(c) == 400 and min(c) == pytest.approx(.99, abs=1e-3) and abs(int(np.argmin(c)) - 200) < 8
+    assert [s['stage'] for s in seen] == [1, 1, 1, 2, 3] and len(seen[4]['curve']) == 2000
+    shares = [s['share'] for s in seen]; assert shares == sorted(shares) and 0 < shares[0] and shares[-1] < 1
+    assert json.loads(ask(f'/progress?koi={koi}')[1]) == {} == db.steps      # finished: nothing left behind
+
+
 def test_server_answers_when_its_window_is_gone(ask, monkeypatch):
     class Gone:
         def write(self, text): raise OSError(233, "No process is on the other end of the pipe")
@@ -90,6 +112,28 @@ def test_starter_recognises_a_running_dashboard():
     assert server.running(port) is True
     s.shutdown(); s.server_close()
     assert server.running(port) is None
+
+
+def test_starter_installs_all_that_the_dashboard_needs():
+    start = open(f'{ROOT}/start_dashboard.cmd', encoding='ascii').read()
+    asked = set(re.findall(r"'(\w+)'", re.search(r'set "HAS=.*', start)[0]))
+    listed = {line.split('==')[0] for line in open(f'{ROOT}/requirements-dashboard.txt') if '==' in line}
+    assert listed == {n.replace('sklearn', 'scikit-learn') for n in asked} | {'msvc-runtime'}
+    labels = {w.lower() for w in re.findall(r'^:(\w+)', start, re.M)}
+    assert {w.lower() for w in re.findall(r'(?:goto|call) :?(\w+)', start)} <= labels          # every jump has a target
+
+
+@pytest.mark.skipif(not shutil.which('node'), reason='needs Node.js to run the page code')
+def test_page_opens_the_last_signal_again():
+    page = open(db.PAGE, encoding='utf8').read()
+    code = ''.join(re.search(rf'(async )?function {f}\(.*?\n}}\n', page, re.S)[0] for f in ('loadExamples', 'lastOpened', 'rememberOpened'))
+    run = """const store = {}, localStorage = {getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; }}, document = {querySelector: () => null};
+      let loaded, current; const rebuildList = () => {}, verdictOf = d => d, exampleStars = async () => [{id: 'A', label: 'planet', pred: 'planet'}, {id: 'B'}];
+      const selectResult = id => { current = loaded[id]; rememberOpened(current); };
+      const visit = async () => { loaded = {}; current = null; await loadExamples(); return current.id; };
+      (async () => { const seen = [await visit()]; selectResult('B'); seen.push(await visit()); loaded.C = {id: 'C'}; selectResult('C'); seen.push(await visit());
+        store.lastSignal = '{broken'; seen.push(await visit()); console.log(seen.join()); })();"""
+    assert subprocess.run(['node', '-e', code + run], capture_output=True, text=True, check=True).stdout.strip() == 'A,B,C,A'
 
 
 def test_page_invents_no_data():
