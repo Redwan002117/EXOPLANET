@@ -109,6 +109,9 @@ format: `K`, five digits, a dot and two digits. A score near 0.5 means the syste
 
 ## 6. Use the prototype
 
+On Windows, double-click `start_dashboard.cmd` in the project folder. It starts the server and opens the page; close its
+window to stop it. On other systems, run:
+
 ```powershell
 python prototype/server.py
 ```

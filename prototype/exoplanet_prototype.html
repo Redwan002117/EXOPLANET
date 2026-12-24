@@ -573,7 +573,7 @@
       <p>Click a star on the left, or type a KOI number to analyse another Kepler star.</p>
       <div class="welcome-steps">
         <div class="welcome-step"><div class="step-num">1</div>
-          <div class="step-text"><strong>Start the local server</strong>: run <code>python prototype/server.py</code> in the project folder and open <code>http://localhost:8000/exoplanet_prototype.html</code>. The example stars then load by themselves.</div></div>
+          <div class="step-text"><strong>Start the full dashboard</strong>: double-click <code>start_dashboard.cmd</code> in the project folder, or run <code>python prototype/server.py</code> and open <code>http://localhost:8000/exoplanet_prototype.html</code>. The example stars then load by themselves.</div></div>
         <div class="welcome-step"><div class="step-num">2</div>
           <div class="step-text"><strong>Without the server</strong>, drag the files from <code>results/stars/</code> into the box on the left. Analysing new stars needs the server.</div></div>
       </div>
@@ -759,7 +759,7 @@
 
     <h2 id="doc-use">Use the page</h2>
     <ol>
-      <li>Run <code>python prototype/server.py</code> in the project folder. The file <code>exoplanet_dashboard_single_file.html</code> needs no server for the example stars: a double-click opens it.</li>
+      <li>Double-click <code>start_dashboard.cmd</code> in the project folder, or run <code>python prototype/server.py</code>. The file <code>exoplanet_dashboard_single_file.html</code> needs no server for the example stars: a double-click opens it.</li>
       <li>Open <code>http://localhost:8000/exoplanet_prototype.html</code>. Fifty example stars load by themselves. The system judged eleven of them wrongly. That is far more than its usual 4 in 100, because ten mistakes were added on purpose.</li>
       <li>To analyse another Kepler star, type its KOI number, for example <code>K00755.01</code>. The server downloads its light curve from NASA and runs the models.</li>
     </ol>
@@ -1321,7 +1321,7 @@ function renderModelTable(d) {
       <tr><td colspan="10" style="padding:24px 16px; text-align:center; color:var(--muted); font-size:13px; line-height:1.7;">
         <div style="font-size:20px; margin-bottom:6px;">🔬</div>
         <strong>No model was run for this star.</strong><br>
-        ${d.mission === 'TESS' ? 'The models were trained and tested on Kepler stars only.' : 'Start <code>python prototype/server.py</code> and analyse the star again to get a prediction.'}
+        ${d.mission === 'TESS' ? 'The models were trained and tested on Kepler stars only.' : 'This page is open without its server. Double-click <code>start_dashboard.cmd</code> in the project folder and analyse the star there.'}
       </td></tr>`;
     document.getElementById('tableNote').textContent = '';
     return;
@@ -1865,7 +1865,7 @@ async function fetchById() {
     status.className = 'fetch-status ok';
     status.textContent = starData.final
       ? `✓ ${id}: ${starData.verdict.pred === 'planet' ? 'planet' : 'false positive'}, score ${(starData.verdict.prob*100).toFixed(1)}%`
-      : `✓ ${id}: NASA's values only. ` + (isTIC ? 'The models were tested on Kepler stars.' : 'For a prediction, start python prototype/server.py.');
+      : `✓ ${id}: NASA's values only. ` + (isTIC ? 'The models were tested on Kepler stars.' : 'This page cannot run the models by itself. For a prediction, double-click start_dashboard.cmd in the project folder and use the page that opens.');
   } catch(err) {
     status.className = 'fetch-status err';
     status.textContent = '✗ ' + err.message;

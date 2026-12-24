@@ -69,8 +69,27 @@ def test_server_analyses_only_valid_requests_from_its_own_page(ask, monkeypatch)
     assert seen == ['K00069.01', 'K99999.01']
 
 
+def test_server_answers_when_its_window_is_gone(ask, monkeypatch):
+    class Gone:
+        def write(self, text): raise OSError(233, "No process is on the other end of the pipe")
+        flush = lambda self: self.write("")
+    monkeypatch.setattr(db, "analyse", lambda koi: {"id": koi})
+    monkeypatch.setattr(sys, "stdout", Gone()); monkeypatch.setattr(sys, "stderr", Gone())
+    assert ask("/analyze?koi=K00001.01")[0] == 200
+    def broken(koi): raise RuntimeError("no network")
+    monkeypatch.setattr(db, "analyse", broken)
+    assert ask("/analyze?koi=K00001.01")[0] == 502
+
+
 def test_single_file_is_up_to_date():
     assert open(db.SINGLE, encoding='utf8').read() == db.single_file(), 'run: python src/dashboard.py --single-file'
+
+
+def test_starter_recognises_a_running_dashboard():
+    s = server.make_server(0); port = s.server_port; threading.Thread(target=s.serve_forever, daemon=True).start()
+    assert server.running(port) is True
+    s.shutdown(); s.server_close()
+    assert server.running(port) is None
 
 
 def test_page_invents_no_data():

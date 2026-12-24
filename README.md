@@ -51,7 +51,7 @@ python src/evaluate_models.py --report --out results/small
 The quickest look: download and double-click
 [exoplanet_dashboard_single_file.html](prototype/exoplanet_dashboard_single_file.html). It needs no installation.
 
-To analyse other stars too, start the local server:
+To analyse other stars too, double-click `start_dashboard.cmd` (Windows), or start the local server yourself:
 
 ```powershell
 python prototype/server.py
