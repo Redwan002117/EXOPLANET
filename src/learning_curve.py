@@ -2,7 +2,7 @@
 
     python src/learning_curve.py --data data/kepler_full.npz
 """
-import argparse, json
+import argparse, json, os
 import numpy as np
 import torch
 from sklearn.metrics import roc_auc_score
@@ -11,7 +11,7 @@ from xgboost import XGBClassifier
 import oe_bilstm as oe
 
 ap = argparse.ArgumentParser()
-ap.add_argument('--data', default='data/kepler_full.npz'); ap.add_argument('--threads', type=int, default=6)
+ap.add_argument('--data', default='data/kepler_full.npz'); ap.add_argument('--threads', type=int, default=6); ap.add_argument('--out', default='results/cv_full')
 ap.add_argument('--sizes', type=int, nargs='+', default=[300, 600, 1200, 2400, 10 ** 9])
 ap.add_argument('--seeds', type=int, default=2); ap.add_argument('--epochs', type=int, default=80)
 a = ap.parse_args()
@@ -37,4 +37,5 @@ for n in a.sizes:
     m, d = np.mean(out, 0), np.std(out, 0)
     rows.append(dict(stars=n, bilstm=m[0], xgb=m[1], average=m[2], sd=d.tolist()))
     print(f'{n:>5} stars: BiLSTM {m[0]:.4f}  XGBoost {m[1]:.4f}  average {m[2]:.4f}', flush=True)
-json.dump(rows, open('results/cv/learning_curve.json', 'w'), indent=1)
+os.makedirs(a.out, exist_ok=True)
+json.dump(rows, open(f'{a.out}/learning_curve.json', 'w'), indent=1)
