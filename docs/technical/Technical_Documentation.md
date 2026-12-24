@@ -122,19 +122,31 @@ Each turn continues the stored search for one sub-model. Better settings are tra
 
 ## 6. Prototype
 
-The page is a single HTML file that needs no framework and reads star files dropped into it. `server.py` serves the page and forwards archive lookups. It listens on the local computer only and forwards requests to `exoplanetarchive.ipac.caltech.edu` only.
+The page is a single HTML file that needs no framework. `prototype/server.py` answers the local computer only.
+
+| Address | Answer |
+| --- | --- |
+| `/stars` | All star files in `results/stars/` |
+| `/analyze?koi=K00069.01` | Downloads the star, prepares it as in the thesis, scores and explains it (`src/dashboard.py`) |
+| `/nasa-proxy?url=...` | Forwards a request to `exoplanetarchive.ipac.caltech.edu` only |
+
+Requests that come from another website or use another host name are refused.
+
+`saved_models/final/` holds the models of the first of the three cross-validation repeats: five each of the BiLSTM, the CNN and the two XGBoost models. `stars.csv` lists which of the five never saw each star, with its saved test scores; `metrics.json` holds the scores of the thesis. A star of the thesis is scored by the one model that never saw it, any other star by the average of all five. The Random Forest is too large to keep, so it has a score for the stars of the thesis only.
 
 | Field in a star file | Contents |
 | --- | --- |
-| `id`, `mission`, `label` | Star and archive label |
-| `model_preds` | Verdict and probability of each model |
-| `cnnConf`, `cnnThreshold` | CNN probability and its threshold |
-| `flux400`, `gradcam400`, `bilstmAttention400` | Curve, Grad-CAM and attention, 400 points each |
-| `shap` | Feature contributions |
-| `models`, `cnn`, `bilstm` | Scores of each model |
-| `star_params` | Star and orbit values |
+| `id`, `label`, `origin` | Star, archive label (`unknown` for a candidate), and where the scores come from |
+| `verdict` | Average of BiLSTM and XGBoost with measured values |
+| `model_preds` | Score and verdict of each model |
+| `flux` | Folded curve, 2,000 points |
+| `local` | Close-up of the CNN with Grad-CAM |
+| `views` | The four views with the attention of the BiLSTM |
+| `shap` | Largest SHAP values of XGBoost with measured values |
+| `models`, `cnn`, `bilstm` | Scores of the models in the thesis |
+| `star_params` | NASA's values |
 
-The page shows the CNN verdict from `model_preds`; if it is missing, it compares `cnnConf` with `cnnThreshold`. The archive label is never shown as a prediction.
+To make the files again: `python src/evaluate_models.py --model oe_full --repeats 1 --save-models saved_models/final` (also `nb_cnn`, `xgb_fixed`, `xgb_full`), then `python src/dashboard.py --tables --export --single-file`. The last option writes `prototype/exoplanet_dashboard_single_file.html`: the same page with the star files compressed (gzip, base64) inside it. Run it again after every change to the page or the star files; a test checks this. Files of the Colab notebook (`flux400`, `gradcam400`) still open and are marked as older results. The archive label is never shown as a prediction.
 
 ## 7. Known limits
 

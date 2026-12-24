@@ -1737,7 +1737,7 @@ def build_result_dict(star_id, mission, label, cnn_prob, cnn_pred,
     }
 
 
-def write_result(payload, output_dir="results/stars"):
+def write_result(payload, output_dir="results/pipeline_stars"):
     """Write one result JSON and re-parse it to confirm validity."""
     os.makedirs(output_dir, exist_ok=True)
     name = str(payload["id"]).replace("/", "_").replace(" ", "_")
@@ -2147,7 +2147,7 @@ def evaluate_held_out_test(model_objects, X_feat, y, test, scaler,
 # ─────────────────────────────────────────────
 
 def run_full_pipeline(ids, source="kepler", csv_dir=None,
-                      models_dir="saved_models", results_dir="results/stars",
+                      models_dir="saved_models", results_dir="results/pipeline_stars",
                       epochs=CNN_EPOCHS):
     """Train every model on the given targets and export one JSON per star.
 
@@ -2446,7 +2446,7 @@ def run_full_pipeline(ids, source="kepler", csv_dir=None,
 # ─────────────────────────────────────────────
 
 def run_inference_single(flux, star_id="star", mission="Local", label="unknown",
-                         models_dir="saved_models", output_dir="results/stars"):
+                         models_dir="saved_models", output_dir="results/pipeline_stars"):
     """Score one pre-folded light curve using previously trained artefacts.
 
     Validation metrics are read from `models_dir/manifest.json` - the same
@@ -2615,7 +2615,7 @@ def main():
                         help="Directory containing CSV files for batch mode")
     parser.add_argument("--models", default="saved_models",
                         help="Model directory")
-    parser.add_argument("--out", default="results/stars", help="Results directory")
+    parser.add_argument("--out", default="results/pipeline_stars", help="Results directory")
     parser.add_argument("--epochs", type=int, default=CNN_EPOCHS,
                         help="Epochs for the CNN and BiLSTM")
     args = parser.parse_args()

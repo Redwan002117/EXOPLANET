@@ -113,13 +113,23 @@ format: `K`, five digits, a dot and two digits. A score near 0.5 means the syste
 python prototype/server.py
 ```
 
-1. Open <http://localhost:8000/exoplanet_prototype.html>.
-2. Drag one or more files from `results/stars/` into the left sidebar.
-3. Click a star to see its light curve, model scores, Grad-CAM and SHAP charts.
+1. Open <http://localhost:8000/exoplanet_prototype.html>. Fifty example stars load by themselves. The system judged
+   eleven of them wrongly. That is far more than its usual 4 in 100, because ten mistakes were added on purpose.
+2. Click a star to see its light curve, the score of each model, Grad-CAM, attention and SHAP charts.
+3. To analyse another Kepler star, type its KOI number, for example `K00755.01`. The server downloads the light curve
+   from NASA and runs the models. The first time can take a minute or two.
 
-The search box looks up a KOI or TIC number at NASA. It shows a **simulated** curve and runs no model, so it gives
-no prediction. The included star files come from the early 60-star run and show how the page works. Their scores are
-not the results of the thesis.
+The page uses the models of the thesis, kept in `saved_models/final/`. A star of the thesis is scored by a model that
+never saw it. For a TESS number (TIC) the page shows NASA's values only, because the models were tested on Kepler stars.
+
+**Without Python or a server:** double-click `prototype/exoplanet_dashboard_single_file.html`. It is one file with the
+example stars packed inside, so you can also send it by email. Analysing new stars still needs the server.
+
+The same analysis without the page:
+
+```powershell
+python src/dashboard.py --star K00755.01
+```
 
 Press `Ctrl+C` to stop the server. It accepts connections from your own computer only.
 

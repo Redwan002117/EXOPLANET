@@ -43,3 +43,12 @@
 - Thesis, README and RESULTS.md rewritten for these results. New section 4.1.2 compares all models with the same information; new section 4.1.5 shows the effect of the number of stars.
 - Two ablation runs stopped at a poor solution (AUC 0.70 and 0.79). They are kept and reported.
 - Prototype: the NASA lookup failed because NASA appends a log line after the JSON. Fixed in `exoplanet_prototype.html`; one KOI and one TIC lookup checked in the browser. The included star files still hold the old 60-star scores.
+
+## 2026-12-24 (dashboard connected to the final models)
+- The web page showed old 60-star files, invented a light curve for searched stars and ran no model for them. Now `src/dashboard.py` and `prototype/server.py` download a KOI, prepare it as in the thesis and score it with the thesis models kept in `saved_models/final/`. All invented data removed. Old star files moved to `archive/first_60_star_run/stars`.
+- The networks were trained again to keep their weights: scores of all 4,787 stars are identical to the thesis (difference 0.0).
+- `prototype/exoplanet_dashboard_single_file.html` (0.5 MB) holds the page and 50 example stars and needs no server.
+- Charts are SVG: dots are the measurements, the line is smoothed for the eye only. Depth of the clear transits kept: median 99.9%, range 93-105%.
+- Cause of the stretched chart text: a canvas drawn while hidden by the Docs page got the fallback width of 200 px and was stretched later. SVG with HTML labels does not depend on the drawing width.
+- `src/pipeline.py` now writes to `results/pipeline_stars`, so it cannot mix its old format into the example stars.
+- Verified: 30 tests pass; browser test of example stars, a new candidate (K00753.01, 92 s including download), a TESS star, an unknown KOI, phone width, and the single file opened without the server.

@@ -296,7 +296,7 @@ TP and TN are correctly classified planets and false positives; FP and FN are th
 
 ## 3.7 Interactive Prototype System
 
-The thesis includes an interactive prototype in the form of a single HTML file (exoplanet_prototype.html) that runs in a web browser. The user loads the result files produced by the notebook, selects a star, and sees the folded light curve with the Grad-CAM overlay, the most important SHAP features and the scores of the models. A light curve in CSV format can also be loaded, and basic data about a star can be requested from the NASA Exoplanet Archive. A small local server (server.py) forwards these requests. The page is written in plain JavaScript, needs no external framework, and works offline once the result files are available. It is intended for demonstration and teaching.
+The thesis includes an interactive prototype in the form of a single HTML file (exoplanet_prototype.html) that runs in a web browser. The user selects a star and sees the folded light curve, the close-up with the Grad-CAM values, the four views with the attention weights, the most important SHAP values and the score of every model. The verdict is the average of the BiLSTM and XGBoost. Fifty example stars are included. The system judged eleven of them wrongly; this share is higher than in the evaluation because ten mistakes were added on purpose. The user can also enter the KOI number of another Kepler star. A small local server (server.py) then downloads its light curve, prepares it in the same way as the dataset and runs the trained models. A star of the dataset is always scored by a model that did not see it during training, and any other star by the average of the five models of one cross-validation. The page is written in plain JavaScript and needs no external framework. It is intended for demonstration and teaching.
 
 ## 3.8 System Architecture
 
@@ -312,7 +312,7 @@ The NASA Exoplanet Archive (2026) provides the KOI table, with the period, trans
 
 ### 3.8.3 Frontend: Interactive HTML Prototype
 
-The prototype described in Section 3.7 reads one JSON file per star. Each file contains the folded light curve, the label, the prediction of each model, the Grad-CAM values and the SHAP values. Because the interface depends only on these files, the models can be changed without changing the interface.
+The prototype described in Section 3.7 reads one JSON file per star. Each file contains the folded light curve, the label, the prediction of each model, the Grad-CAM values, the attention weights and the SHAP values. The local server creates the same content for a new star. Because the interface depends only on these files, the models can be changed without changing the interface.
 
 ## 3.9 Description of Dataset
 
@@ -453,7 +453,7 @@ Building on the findings and limitations of this thesis, the following direction
 - Richer diagnostics: Add the difference image, which shows where on the sky the light is lost, and other tests used by ExoMiner.
 - Calibrated uncertainty: Adjust the predicted probabilities so that they can be read as real chances, and send uncertain cases to a human expert.
 - Independent labels: Test on planets that were confirmed by other methods, to reduce the dependence on automated Kepler tests.
-- Deployment as a web application: Connect the prototype to a permanent server, so that a user can enter a KOI or TIC identifier and receive a prediction with its explanation.
+- Deployment as a web application: Move the prototype from the local computer to a permanent public server, and add TESS stars once the models have been tested on them.
 
 # References
 

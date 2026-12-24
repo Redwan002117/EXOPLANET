@@ -46,12 +46,13 @@ def cnn_scale(v):
     return (v / max(abs(v.min()), 1e-6)).astype(np.float32)
 
 
-def run(name, path, repeats, threads, folds):
+def run(name, path, repeats, threads, folds, save=None):
+    """save: folder that receives the trained models of the first repeat (XGBoost and the networks)."""
     import torch
     import oe_bilstm as oe
     torch.set_num_threads(threads)
     z = np.load(path); y, views, flux = z['y'], z['views'], z['flux']
-    aug, kw = None, {}
+    aug, kw, last = None, {}, {}
     kind, _, variant = name.partition('_')
     cols = COLUMNS['full'] if name == 'full_no_oe' else COLUMNS.get(variant)
     if kind in ('xgb', 'rf'):
@@ -82,7 +83,8 @@ def run(name, path, repeats, threads, folds):
                  else XGBClassifier(n_estimators=400, max_depth=5, learning_rate=0.02, subsample=0.8,
                                     colsample_bytree=0.7, min_child_weight=3, reg_lambda=2.0,
                                     random_state=seed, n_jobs=threads))
-            return m.fit(F[idx], y[idx]).predict_proba(F[te])[:, 1]
+            last['m'] = m.fit(F[idx], y[idx])
+            return m.predict_proba(F[te])[:, 1]
     else:
         if name == 'nb_cnn':
             from pipeline import DualViewCNN, extract_local_view
@@ -112,6 +114,7 @@ def run(name, path, repeats, threads, folds):
         def fold(tr, val, te, seed):
             torch.manual_seed(seed)
             m, _ = oe.fit(make(), X, y, tr, val, augment=aug, seed=seed, **kw)
+            last['m'] = m
             return oe.predict(m, *[x[te] for x in X])
     P, t0 = np.full((repeats, len(y)), np.nan), time.time()
     for r in range(repeats):
@@ -120,6 +123,9 @@ def run(name, path, repeats, threads, folds):
                 continue
             tr, val = train_test_split(dev, test_size=0.15, stratify=y[dev], random_state=r)
             P[r, te] = fold(tr, val, te, 100 * r + k)
+            if save and r == 0:
+                os.makedirs(save, exist_ok=True)
+                last['m'].save_model(f'{save}/{name}_{k}.ubj') if kind == 'xgb' else torch.save(last['m'].state_dict(), f'{save}/{name}_{k}.pt')
             print(f'{name} repeat {r} fold {k} auc={roc_auc_score(y[te], P[r, te]):.3f} {time.time()-t0:.0f}s', flush=True)
     os.makedirs(OUT, exist_ok=True)
     tag = '' if len(folds) == 5 else '__' + '_'.join(map(str, folds))
@@ -179,9 +185,10 @@ if __name__ == '__main__':
     ap.add_argument('--data', default='data/kepler_balanced.npz'); ap.add_argument('--out', default=OUT)
     ap.add_argument('--repeats', type=int, default=3); ap.add_argument('--threads', type=int, default=2)
     ap.add_argument('--folds', type=int, nargs='+', default=[0, 1, 2, 3, 4])
+    ap.add_argument('--save-models', metavar='FOLDER', help='keep the models of the first repeat')
     a = ap.parse_args()
     OUT = a.out
     if a.report:
         report()
     else:
-        run(a.model, a.data, a.repeats, a.threads, a.folds)
+        run(a.model, a.data, a.repeats, a.threads, a.folds, a.save_models)
