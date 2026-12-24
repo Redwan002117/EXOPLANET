@@ -41,7 +41,8 @@ class Handler(SimpleHTTPRequestHandler):
         if not target:
             self.send_error(400, "Missing ?url= parameter")
             return
-        if ALLOWED_HOST not in target:
+        goal = urllib.parse.urlparse(target)
+        if goal.scheme != "https" or goal.hostname != ALLOWED_HOST:      # exact host, not a substring
             self.send_error(403, f"Only {ALLOWED_HOST} is proxied")
             return
 
@@ -62,17 +63,19 @@ class Handler(SimpleHTTPRequestHandler):
 
     def log_message(self, fmt, *args):
         # Only log proxy requests, suppress static file noise
-        if "/nasa-proxy" in (args[0] if args else ""):
-            print(f"  [proxy] {args[0][:80]}")
+        first = str(args[0]) if args else ""      # an error passes its number here
+        if "/nasa-proxy" in first:
+            print(f"  [proxy] {first[:80]}")
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(errors="replace")   # the banner emoji must not crash a plain console
     os.chdir(os.path.dirname(os.path.abspath(__file__)))
     print(f"\n  🔭  Exoplanet Prototype Server")
     print(f"  ─────────────────────────────────────────")
     print(f"  Open → http://localhost:{PORT}/exoplanet_prototype.html")
     print(f"  Stop → Ctrl+C\n")
     try:
-        HTTPServer(("", PORT), Handler).serve_forever()
+        HTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
     except KeyboardInterrupt:
         print("\n  Server stopped.")
