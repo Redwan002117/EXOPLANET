@@ -159,7 +159,8 @@ To give the page the models that the training uses now, run this at the end of a
 python src/dashboard.py --models --export --single-file
 ```
 
-If the number of wrong example stars changes, correct it here, in the help of the page and in `tests/test_dashboard.py`.
+If the number of wrong example stars changes, correct it here, in the help of the page, in
+`tests/test_dashboard.py` and in section 3.7 of `docs/thesis/thesis.md`.
 
 Press `Ctrl+C` to stop the server. It accepts connections from your own computer only.
 
