@@ -91,9 +91,10 @@ priority, and continues where it stopped.
 | Allow it to start again | `Remove-Item auto/STOP` |
 | Run a single round | `python src/improve.py --rounds 1` |
 
-`run_weekly.cmd` starts the same program and writes to `auto/weekly.log`. Add it to Windows Task Scheduler to
-continue after a restart of the computer; it does nothing if training is already running. If Python is not in
-`C:\Python314`, change the path in that file first.
+`run_weekly.cmd` starts the same program and writes to `auto/weekly.log`. To continue after a restart
+of the computer, add it to Windows Task Scheduler with the trigger "At log on" and, under Settings, switch off the
+time limit for the task. It does nothing if training is already running. Closing its window stops the training. If
+Python is not in `C:\Python314`, change the path in that file first.
 
 `src/auto_train.py` is the earlier version, which retrains only the BiLSTM.
 
