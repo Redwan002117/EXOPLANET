@@ -11,7 +11,7 @@ Runs at low priority, so the computer stays usable. A second start ends immediat
 """
 import argparse, ctypes, glob, os, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
-import improve
+import improve, vetting
 
 DATA, OUT, LOGS = 'data/kepler_full.npz', 'results/cv_full', 'data/logs/full'
 FIRST = ['xgb_fixed', 'xgb_full', 'rf_fixed', 'oe_full', 'nb_cnn', 'full_no_oe', 'oe_plus', 'oe_star', 'oe_centroid', 'oe_bilstm', 'no_secondary',
@@ -50,10 +50,14 @@ def compare(processes, threads):
 
 def new_labels(days=7):
     """Read NASA's current labels once a week. Star files are kept, so this is quick."""
+    try:
+        vetting.add(DATA)                               # only the first time
+    except Exception as e:
+        print(f'The checks could not be added ({type(e).__name__}); training goes on without them until the next round.', flush=True)
     if time.time() - os.path.getmtime(DATA) < 86400 * days:
         return
     tmp = 'data/refresh.npz'
-    if subprocess.run(PY + ['src/build_dataset.py', '--per-class', '4000', '--threads', '14', '--out', tmp]).returncode == 0:
+    if all(subprocess.run(PY + cmd).returncode == 0 for cmd in (['src/build_dataset.py', '--per-class', '4000', '--threads', '14', '--out', tmp], ['src/vetting.py', tmp])):
         os.makedirs('data/earlier', exist_ok=True); os.replace(DATA, f'data/earlier/kepler_full_{time.strftime("%Y%m%d")}.npz'); os.replace(tmp, DATA)
     else:
         print('NASA could not be reached; continuing with the present stars.', flush=True)

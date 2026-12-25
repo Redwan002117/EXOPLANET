@@ -1,0 +1,47 @@
+{
+ "names": [
+  "xgb",
+  "rf",
+  "bilstm",
+  "cnn"
+ ],
+ "weights": [
+  0.5541587726055698,
+  0.3787319305211038,
+  0.0681920411898451,
+  0.1321008328592372
+ ],
+ "intercept": -0.049665733187697875,
+ "inputs": 19,
+ "hidden": 48,
+ "settings": {
+  "xgb": {
+   "n_estimators": 1300,
+   "max_depth": 8,
+   "learning_rate": 0.014439158668070273,
+   "subsample": 0.6124072009797819,
+   "colsample_bytree": 0.4383359389765342,
+   "min_child_weight": 0.6875896562437762,
+   "reg_lambda": 1.9928924236262304
+  },
+  "rf": {
+   "kind": "extra",
+   "n_estimators": 300,
+   "max_features": 0.6852292290243185,
+   "min_samples_leaf": 1
+  },
+  "bilstm": {
+   "hidden": 48,
+   "dropout": 0.14613535964598007,
+   "lr": 0.004681834476469077,
+   "weight_decay": 0.002763561986337883,
+   "batch": 128
+  },
+  "cnn": {
+   "dropout": 0.2009470710695706,
+   "lr": 0.0034287274764149777,
+   "weight_decay": 0.006403947998280658,
+   "batch": 32
+  }
+ }
+}

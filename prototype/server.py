@@ -7,7 +7,7 @@ Exoplanet dashboard: local server.
 
 It answers your own computer only and does three things besides serving the page:
   /stars                  the example stars in results/stars/
-  /analyze?koi=K00069.01  downloads a Kepler star and scores it with the thesis models
+  /analyze?koi=K00069.01  downloads a Kepler star and scores it with the models
   /nasa-proxy?url=...     forwards a lookup to the NASA Exoplanet Archive
 """
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
