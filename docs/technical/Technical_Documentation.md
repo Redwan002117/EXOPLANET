@@ -123,7 +123,7 @@ Since 25 December 2026 all four sub-models also read the 11 checks of `vetting.p
 - **From the light curve (9):** strength of the signal, number of transits, odd/even difference in units of its error, the strongest other dip in the orbit with its size and place, change from transit to transit, V shape, and length of the transit for this star.
 - **From NASA's list of signals (2):** whether a signal on another star repeats at the same times, and how much deeper that one is. Only times and depths are read, never a label. NASA rejects some signals with a similar comparison, so part of the gain comes from repeating a known test, and it works only for signals in that list.
 
-The thesis models and the dashboard do not use these checks.
+The thesis models do not use these checks. The dashboard does.
 
 `auto_train.py` is the earlier version for the BiLSTM only.
 
@@ -139,21 +139,30 @@ The page is a single HTML file that needs no framework. `prototype/server.py` an
 
 Requests that come from another website or use another host name are refused.
 
-`saved_models/final/` holds the models of the first of the three cross-validation repeats: five each of the BiLSTM, the CNN and the two XGBoost models. `stars.csv` lists which of the five never saw each star, with its saved test scores; `metrics.json` holds the scores of the thesis. A star of the thesis is scored by the one model that never saw it, any other star by the average of all five. The Random Forest is too large to keep, so it has a score for the stars of the thesis only.
+`saved_models/improved/` is a fixed copy of the models of section 5: three versions each of XGBoost, Random Forest, BiLSTM and CNN, one for each fold of the dev stars.
+
+| File | Contents |
+| --- | --- |
+| `system.json` | Weights of the logistic regression, settings of the sub-models |
+| `rf.npz` | The trees as plain numbers, so that they do not depend on the version of scikit-learn |
+| `stars.csv` | Group of every star, the version that never saw it, and its scores |
+| `metrics.json` | Scores on the 965 test stars, including the best system of the thesis on the same stars. `cv_f1_std` is the bootstrap spread of F1. |
+
+A dev star is scored by the one version that never saw it, any other star by the average of all three. This also holds for another signal of a dev star. The thesis system (`saved_models/final/`: BiLSTM and XGBoost with measured values) uses the one of its five versions that never saw the star. `--models` refuses to copy sub-models that are older than the data.
 
 | Field in a star file | Contents |
 | --- | --- |
 | `id`, `label`, `origin` | Star, archive label (`unknown` for a candidate), and where the scores come from |
-| `verdict` | Average of BiLSTM and XGBoost with measured values |
-| `model_preds` | Score and verdict of each model |
+| `verdict` | Combined system |
+| `model_preds` | Score and verdict of each model, and of the best system of the thesis |
 | `flux` | Folded curve, 2,000 points |
 | `local` | Close-up of the CNN with Grad-CAM |
 | `views` | The four views with the attention of the BiLSTM |
-| `shap` | Largest SHAP values of XGBoost with measured values |
-| `models`, `cnn`, `bilstm` | Scores of the models in the thesis |
+| `shap` | Largest SHAP values of XGBoost; the 20 steps of a view are added up |
+| `models`, `cnn`, `bilstm` | Scores of the models on the 965 test stars |
 | `star_params` | NASA's values |
 
-To make the files again: `python src/evaluate_models.py --model oe_full --repeats 1 --save-models saved_models/final` (also `nb_cnn`, `xgb_fixed`, `xgb_full`), then `python src/dashboard.py --tables --export --single-file`. The last option writes `prototype/exoplanet_dashboard_single_file.html`: the same page with the star files compressed (gzip, base64) inside it. Run it again after every change to the page or the star files; a test checks this. Files of the Colab notebook (`flux400`, `gradcam400`) still open and are marked as older results. The archive label is never shown as a prediction.
+To take over the present models: `python src/dashboard.py --models --export --single-file`. To make the thesis models again: `python src/evaluate_models.py --model oe_full --repeats 1 --save-models saved_models/final` (also `nb_cnn`, `xgb_fixed`, `xgb_full`), then `python src/dashboard.py --tables`. The last option writes `prototype/exoplanet_dashboard_single_file.html`: the same page with the star files compressed (gzip, base64) inside it. Run it again after every change to the page or the star files; a test checks this. Files of the Colab notebook (`flux400`, `gradcam400`) still open and are marked as older results. The archive label is never shown as a prediction.
 
 ## 7. Known limits
 

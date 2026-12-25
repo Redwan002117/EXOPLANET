@@ -807,13 +807,13 @@
   <div class="docs-content" id="docsContent">
 
     <h1 id="doc-about">Exoplanet Transit Detection</h1>
-    <p class="docs-lede">This page shows how the models of the thesis judge a star: is the regular dip in its light a planet, or a false positive such as two stars that eclipse each other?</p>
-    <p>All models were trained and tested on 4,787 Kepler stars: 1,854 with a confirmed planet and 2,933 false positives. The labels come from the NASA Exoplanet Archive.</p>
+    <p class="docs-lede">This page shows how four models together judge a star: is the regular dip in its light a planet, or a false positive such as two stars that eclipse each other?</p>
+    <p>The models come from the training that went on after the thesis. They learned from 3,120 Kepler stars. Another 702 decided which versions to keep, and 965 were used only for the scores on this page. The labels come from the NASA Exoplanet Archive.</p>
 
     <h2 id="doc-use">Use the page</h2>
     <ol>
       <li>Double-click <code>start_dashboard.cmd</code> in the project folder, or run <code>python prototype/server.py</code>. The file <code>exoplanet_dashboard_single_file.html</code> needs no server for the example stars: a double-click opens it.</li>
-      <li>Open <code>http://localhost:8000/exoplanet_prototype.html</code>. Fifty example stars load by themselves. The system judged eleven of them wrongly. That is far more than its usual 4 in 100, because ten mistakes were added on purpose.</li>
+      <li>Open <code>http://localhost:8000/exoplanet_prototype.html</code>. Fifty example stars load by themselves. The system judged three of them wrongly. That is more than its usual 3 in 100, because ten stars were chosen on which the best system of the thesis was wrong.</li>
       <li>To analyse another Kepler star, type its KOI number, for example <code>K00755.01</code>. The server downloads its light curve from NASA and runs the models.</li>
     </ol>
     <p>For a TESS number (TIC) the page shows NASA's values only. The models were not tested on TESS stars, so they give no verdict there.</p>
@@ -822,14 +822,15 @@
     <table class="metric-def-table">
       <thead><tr><th>Model</th><th>What it reads</th></tr></thead>
       <tbody>
-        <tr><td class="mname">Random Forest, XGBoost</td><td class="mdesc">Thirty numbers calculated from the light curve</td></tr>
-        <tr><td class="mname">XGBoost + measured values</td><td class="mdesc">The same numbers, and the size of the signal, the movement of the centre of light, and the radius and temperature of the star</td></tr>
-        <tr><td class="mname">DualView CNN</td><td class="mdesc">The whole folded orbit and a close-up of the transit</td></tr>
-        <tr><td class="mname">BiLSTM</td><td class="mdesc">Four views (all, odd and even transits, and half an orbit later) and the measured values. This is the contribution of the thesis.</td></tr>
-        <tr><td class="mname">Average</td><td class="mdesc">The mean score of the BiLSTM and XGBoost + measured values. It gives the verdict at the top of the page.</td></tr>
+        <tr><td class="mname">XGBoost, Random Forest</td><td class="mdesc">Thirty numbers calculated from the light curve, the measured values, the checks and a coarse copy of the four views</td></tr>
+        <tr><td class="mname">BiLSTM</td><td class="mdesc">Four views (all, odd and even transits, and half an orbit later), the measured values and the checks. This network is the contribution of the thesis.</td></tr>
+        <tr><td class="mname">DualView CNN</td><td class="mdesc">The whole folded orbit, a close-up of the transit, the four views, the measured values and the checks</td></tr>
+        <tr><td class="mname">Combined system</td><td class="mdesc">Weighs the scores of these four models. It gives the verdict at the top of the page.</td></tr>
+        <tr><td class="mname">Best system of the thesis</td><td class="mdesc">For comparison: the average of the BiLSTM and XGBoost of the thesis, which do not know the checks</td></tr>
       </tbody>
     </table>
-    <p>Five versions of each model were trained, each without one fifth of the stars. A star of the thesis is always scored by the version that never saw it. Any other star gets the average of all five.</p>
+    <p><strong>Measured values:</strong> size of the signal, movement of the centre of light, radius and temperature of the star. <strong>Checks:</strong> eleven usual tests of a signal, such as its strength, a V shape, other dips in the orbit, and whether a signal on another star repeats at the same times.</p>
+    <p>There are three versions of each model, each trained without one third of the training stars. A training star is always scored by the version that never saw it. Any other star gets the average of all three.</p>
 
     <h2 id="doc-read">Read a star</h2>
     <ul>
@@ -837,7 +838,7 @@
       <li><strong>What does each model say?</strong> A blue bar to the right means planet, a red bar to the left means false positive. The longer the bar, the surer the model.</li>
       <li><strong>Grey area:</strong> the time of the transit. <strong>Purple strip:</strong> dark where a network looked most (Grad-CAM for the CNN, attention for the BiLSTM).</li>
       <li><strong>Two stars instead of a planet?</strong> Unequal dips, or a second dip half an orbit later, point to two stars.</li>
-      <li><strong>SHAP bars:</strong> why XGBoost + measured values decided so. Blue pushes towards planet, red towards false positive.</li>
+      <li><strong>SHAP bars:</strong> why XGBoost decided so. Blue pushes towards planet, red towards false positive.</li>
       <li><strong>TP, TN, FP, FN:</strong> planet found, false positive caught, false alarm, planet missed. Candidates get no such mark, because NASA has not decided yet.</li>
     </ul>
 
@@ -845,7 +846,7 @@
     <table class="metric-def-table">
       <thead><tr><th>Score</th><th>Meaning</th></tr></thead>
       <tbody>
-        <tr><td class="mname">Accuracy</td><td class="mdesc">Share of correct answers. Always answering "false positive" would give 61.3%.</td></tr>
+        <tr><td class="mname">Accuracy</td><td class="mdesc">Share of correct answers. Always answering "false positive" would give 63.1%.</td></tr>
         <tr><td class="mname">Precision</td><td class="mdesc">Share of accepted signals that are planets</td></tr>
         <tr><td class="mname">Recall</td><td class="mdesc">Share of planets that were found</td></tr>
         <tr><td class="mname">F1</td><td class="mdesc">Balance of precision and recall</td></tr>
@@ -858,12 +859,12 @@
     <h2 id="doc-limits">Limits</h2>
     <ul>
       <li>The models were tested on periods of 0.5 to 100 days and clear signals only. The page warns when a star lies outside this range.</li>
-      <li>Some of NASA's labels were made with tests similar to the inputs of the models. A high score therefore partly means agreement with NASA.</li>
+      <li>Some of NASA's labels were made with tests similar to the inputs of the models. A high score therefore partly means agreement with NASA. This holds above all for the comparison of times with other stars.</li>
       <li>A verdict here is a hint for further study, not a discovery.</li>
     </ul>
 
     <h2 id="doc-files">Older files</h2>
-    <p>Star files made by the Colab notebook can still be dropped into the sidebar. They come from smaller runs, so the page marks them and their scores differ from the thesis.</p>
+    <p>Star files made by the Colab notebook can still be dropped into the sidebar. They come from smaller runs, so the page marks them and their scores differ.</p>
 
     <div style="height:40px;"></div>
   </div><!-- /docs-content -->
@@ -888,7 +889,7 @@
           </tr>
           <tr>
             <td class="qname">Predicted</td>
-            <td class="qdesc">Verdict of the average of BiLSTM and XGBoost. 50% or more means planet.</td>
+            <td class="qdesc">Verdict of the combined system. 50% or more means planet.</td>
           </tr>
           <tr>
             <td class="qname">Light curve</td>
@@ -915,7 +916,7 @@
           <tr><td class="qname">F1 Score</td><td class="qdesc">Balance of precision and recall.</td></tr>
           <tr><td class="qname">AUC-ROC</td><td class="qdesc">Ranking quality. 0.5 = random; 1.0 = perfect. Threshold-independent.</td></tr>
           <tr><td class="qname">MCC</td><td class="qdesc">Most balanced metric for imbalanced datasets. 0 = random; 1 = perfect.</td></tr>
-          <tr><td class="qname">CV F1 ± spread</td><td class="qdesc">Mean and spread of F1 over the repeats of the test.</td></tr>
+          <tr><td class="qname">F1 ± spread</td><td class="qdesc">F1 and how much it could differ with other test stars.</td></tr>
         </table>
       </div>
 
@@ -932,7 +933,7 @@
       <div class="drawer-section">
         <h4>Data Pipeline</h4>
         <p style="font-size:11px;color:var(--muted);line-height:1.6;">
-          Light curve from NASA → slow changes removed → folded on the period → features, four views and measured values → models → explanations → this page.
+          Light curve from NASA → slow changes removed → folded on the period → features, four views, measured values and checks → models → explanations → this page.
         </p>
       </div>
 
@@ -1033,9 +1034,9 @@ async function loadExamples() {
   document.querySelector('.result-btn.active')?.scrollIntoView({block: 'nearest'});
 }
 
-// The browser keeps the signal that was opened last, with its data, because the examples do not include every star.
+// (One that the earlier models scored is left out.) The browser keeps the signal that was opened last, with its data, because the examples do not include every star.
 function lastOpened() {
-  try { const d = JSON.parse(localStorage.getItem('lastSignal')); return d && typeof d.id === 'string' ? d : null; } catch { return null; }
+  try { const d = JSON.parse(localStorage.getItem('lastSignal')); return d && typeof d.id === 'string' && !(d.final && !d.model_preds['Combined system']) ? d : null; } catch { return null; }
 }
 function rememberOpened(d) {
   try { localStorage.setItem('lastSignal', JSON.stringify(d)); } catch { /* private window or file too large: nothing is remembered */ }
@@ -1145,7 +1146,7 @@ function renderBanner(d) {
   const b = document.getElementById('disclaimerBanner');
   const text = d.final ? d.origin
     : d._liveFromNASA ? ''
-    : 'This file was not made with the final models of the thesis. Its scores come from a small run and are not the results of the thesis.';
+    : 'This file was not made with the models of this page. Its scores come from an earlier, smaller run.';
   b.textContent = text;
   b.style.display = text ? 'block' : 'none';
   b.style.background = d.final ? '#eff6ff' : '#fef3c7';
@@ -1449,8 +1450,7 @@ function renderModelTable(d) {
 
   // Collect all normalised metrics for best-of highlighting
   document.getElementById('tableNote').textContent = d.final
-    ? 'All columns except the last are the results of the thesis: 4,787 Kepler stars, five-fold cross-validation, repeated three times. They are the same for every star. F1 is the mean and spread over the three repeats. "This star" shows the planet score: 50% or more means planet. It is not an exact probability.'
-      + (d.model_preds['Random Forest'] ? '' : ' The Random Forest is not kept, so it gives no score for new stars.')
+    ? 'All columns except the last are measured on the same 965 test stars, which no model saw in training. They are the same for every star. ± shows how much F1 could differ with other test stars, so small differences between the models prove nothing. "This star" shows the planet score: 50% or more means planet. It is not an exact probability.'
     : 'All columns except the last describe the model as a whole and are the same for every star in one run.';
   const allNorm = [...mlModels.map(([,m]) => norm(m)), cnnMetrics, bilstmMetrics];
   // Ignore nulls so a missing metric never becomes the "best" score.
@@ -1474,11 +1474,12 @@ function renderModelTable(d) {
     'MLP':                 'var(--accent)',
     'XGBoost':             'var(--accent)',
     'LightGBM':            'var(--accent)',
-    'XGBoost + measured values': 'var(--accent)',
-    'Average of BiLSTM and XGBoost': 'var(--green)',
+    'Combined system':     'var(--green)',
+    'Best system of the thesis': 'var(--muted)',
     'Stacking Ensemble':   'var(--green)',
     'Ensemble (Voting)':   'var(--green)',
     'BiLSTM':              'var(--accent2)',
+    'DualView CNN':        'var(--accent2)',
   };
 
   function predCell(mname) {
@@ -1554,6 +1555,10 @@ function renderModelTable(d) {
     </tr>`;
   });
 
+  if (d.final) {                          // here the networks are in the list already
+    document.getElementById('modelTableBody').innerHTML = rows;
+    return;
+  }
   // Divider + 1D CNN
   rank++;
   const cnnOut   = cnnDecision(d);
@@ -1657,7 +1662,7 @@ function renderCNN(d) {
 
   document.getElementById('cnnPredBox').innerHTML = banner + noModelNote + mismatchNote;
 
-  document.getElementById('cnnInfo').textContent = d.final ? 'Reads only the light curve: the whole orbit and a close-up of the transit. It knows nothing about the star.' : '';
+  document.getElementById('cnnInfo').textContent = d.final ? 'Reads the whole orbit, a close-up of the transit, the four views, the measured values and the checks.' : '';
   if (d.final) {
     const [a, b] = d.gradcam_inside;
     document.getElementById('gradcamNote').textContent = `${(a*100).toFixed(0)}% of the Grad-CAM importance lies inside the transit, which fills ${(b*100).toFixed(0)}% of the close-up.`;
@@ -1739,7 +1744,7 @@ function renderBiLSTM(d) {
 
   document.getElementById('bilstmPredBox').innerHTML = bBanner + bMismatch;
 
-  document.getElementById('bilstmInfo').textContent = d.final ? 'Reads the four views and the measured values: size of the signal, movement of the centre of light, radius and temperature of the star.' : '';
+  document.getElementById('bilstmInfo').textContent = d.final ? 'Reads the four views, the measured values (such as the movement of the centre of light and the size of the star) and the checks.' : '';
   if (d.final) {
     const [a, b] = d.attention_inside;
     document.getElementById('bilstmNote').textContent = `${(a*100).toFixed(0)}% of the attention on the first view lies inside the transit, which fills ${(b*100).toFixed(0)}% of the view.`;
@@ -1763,7 +1768,7 @@ function renderBiLSTM(d) {
 
 // ── SHAP bars ─────────────────────────────────────────────────────────────────
 function renderSHAP(d) {
-  document.getElementById('shapTitle').textContent = d.final ? 'Why did XGBoost + measured values decide so?' : 'SHAP — XGBoost Feature Importance';
+  document.getElementById('shapTitle').textContent = d.final ? 'Why did XGBoost decide so?' : 'SHAP — XGBoost Feature Importance';
   const shap = (d.shap || []).slice(0, 8).filter(f => numOrNull(f.val) !== null), box = document.getElementById('shapBars');
   if (shap.length === 0) {
     box.innerHTML = '<div style="font-size:11px;color:var(--muted);">No SHAP values for this star.</div>';
@@ -1780,6 +1785,10 @@ function renderSHAP(d) {
 // What the features of XGBoost measure, in plain words.
 const FEATURES = {
   'centre of light: significance': 'How surely the light shifts to another place', 'centre of light: distance': 'How far the light shifts', 'signal: depth': 'Depth of the dip (measured)',
+  'check: strength of the signal': 'Strength of the signal', 'check: number of transits': 'Number of transits seen', 'check: odd/even difference': 'Every second dip differs (check)', 'check: strongest other dip': 'Another dip in the orbit: how clear',
+  'check: size of the other dip': 'Another dip in the orbit: how deep', 'check: place of the other dip': 'Another dip in the orbit: where', 'check: change from transit to transit': 'Depth changes from transit to transit', 'check: V shape': 'V shape of the dip (check)',
+  'check: length for this star': 'Duration compared with a normal orbit', 'check: same times on another star': 'Another star dims at the same times', 'check: depth on the other star': 'Depth of the dip on that other star',
+  'view: all transits': 'Shape of the dip', 'view: odd transits': 'Shape of the 1st, 3rd, 5th… dip', 'view: even transits': 'Shape of the 2nd, 4th, 6th… dip', 'view: half an orbit later': 'Light half an orbit later',
   'signal: period': 'Length of the orbit', 'signal: duration': 'Duration of the transit', 'star: temperature': 'Temperature of the star', 'star: radius': 'Size of the star', 'size of the object': 'Size of the object',
   transit_depth: 'Depth of the dip', transit_duration: 'Width of the dip', transit_fill: 'Width of the dip (share of the orbit)', transit_count: 'Width of the dip (points)', snr: 'Dip compared with the noise', snr_robust: 'Dip compared with the noise (robust)',
   depth_snr: 'Dip compared with all scatter', even_odd_diff: 'Difference between every second dip', secondary_depth: 'Second dip half an orbit later', secondary_ratio: 'Second dip compared with the main dip', half_period_depth: 'Lowest point half an orbit later',
@@ -1796,13 +1805,13 @@ function sideBars(rows, left, middle, right) {
 }
 
 function renderScores(d) {
-  const p = d.model_preds || {}, order = ['Average of BiLSTM and XGBoost', 'BiLSTM', 'XGBoost + measured values', 'DualView CNN', 'XGBoost', 'Random Forest'].filter(n => p[n]);
+  const p = d.model_preds || {}, order = ['Combined system', 'XGBoost', 'Random Forest', 'BiLSTM', 'DualView CNN', 'Best system of the thesis'].filter(n => p[n]);
   document.getElementById('scoreCard').style.display = d.final ? '' : 'none';
   if (!d.final) return;
-  const votes = order.slice(1).filter(n => p[n].pred === 'planet').length;
-  document.getElementById('scoreChart').innerHTML = sideBars(order.map((n, i) => ({name: i ? n : 'Final answer: average of BiLSTM and XGBoost', strong: !i, part: (p[n].prob - .5) * 2,
+  const votes = order.slice(1, 5).filter(n => p[n].pred === 'planet').length;
+  document.getElementById('scoreChart').innerHTML = sideBars(order.map((n, i) => ({name: !i ? 'Final answer: combined system' : i === 5 ? 'For comparison: the thesis' : n, strong: !i, part: (p[n].prob - .5) * 2,
       text: `<b>${(p[n].prob * 100).toFixed(Math.abs(p[n].prob - .5) < .01 ? 1 : 0)}%</b> ${p[n].pred === 'planet' ? 'planet' : 'false positive'}`})), 'false positive', '50%', 'planet')
-    + `<div class="detail-note" style="margin-top:10px">${votes} of ${order.length - 1} single models say planet. The final answer is the average of BiLSTM and XGBoost + measured values, the best system of the thesis. A bar near the middle line means that the model is unsure.</div>`;
+    + `<div class="detail-note" style="margin-top:10px">${votes} of the 4 models say planet. The final answer weighs all four; XGBoost and Random Forest count most. The last bar is the best system of the thesis and does not count. A bar near the middle line means that the model is unsure.</div>`;
 }
 
 // ── Explainability metrics ─────────────────────────────────────────────────────
@@ -2067,7 +2076,7 @@ function drawLive(koi, d, afresh) {
   const now = d.stage || 0, files = d.files, sc = d.scores || {}, percent = v => (v * 100).toFixed(1) + '%';
   const steps = [["NASA's values of the star", ''],
     ['Download the light curve', files ? `${files[0]} of ${files[1]} files` : now > 1 ? 'already on this computer' : ''],
-    ['Fold all orbits on top of each other', ''], ['XGBoost', ''], ['CNN', ''], ['BiLSTM', '']];
+    ['Fold all orbits on top of each other', ''], ['XGBoost and Random Forest', ''], ['CNN', ''], ['BiLSTM', '']];
   document.getElementById('liveTitle').textContent = `Analysing ${koi}`;
   part('liveSteps', [now, files], el => {
     el.innerHTML = steps.map(([name, note], i) => `<li class="${i < now ? 'done' : i === now ? 'now' : ''}"${i === now ? ' aria-current="step"' : ''}><span class="live-dot">${i < now ? '✓' : i + 1}</span><span>${name}${note ? `<small>${note}</small>` : ''}</span></li>`).join('');
@@ -2078,7 +2087,7 @@ function drawLive(koi, d, afresh) {
   });
   document.getElementById('liveCurveNote').textContent = !d.curve ? '' : now > 2 || !files ? 'complete' : `from ${files[0]} of ${files[1]} files`;
   part('liveScores', [now, sc], el => {
-    el.innerHTML = [['XGBoost', 3], ['XGBoost + measured values', 3], ['DualView CNN', 4], ['BiLSTM', 5]].map(([name, stage]) => {
+    el.innerHTML = [['XGBoost', 3], ['Random Forest', 3], ['DualView CNN', 4], ['BiLSTM', 5]].map(([name, stage]) => {
       const v = sc[name], text = v !== undefined ? percent(v) : stage === now ? 'running…' : 'waiting';
       return `<div class="live-score"><span>${name}</span><div class="prog-track"><div class="prog-fill" style="transform:scaleX(${v ?? 0})"></div></div><b class="${v === undefined ? 'si-na' : ''}">${text}</b></div>`;
     }).join('');

@@ -1,4 +1,4 @@
-"""The dashboard must show the thesis models' own answers, and nothing invented."""
+"""The dashboard must show the models' own answers, and nothing invented."""
 import glob, http.client, json, os, re, shutil, subprocess, sys, threading
 import numpy as np
 import pandas as pd
@@ -13,28 +13,53 @@ EXAMPLES = sorted(glob.glob(f'{ROOT}/results/stars/*.json'))
 read = lambda p: json.load(open(p, encoding='utf8'))
 
 
-def test_example_stars_carry_the_test_scores_of_the_thesis_models():
+def test_example_stars_carry_scores_of_models_that_never_saw_them():
+    """stars.csv holds the predictions of the training itself; the page computes them again."""
     assert len(EXAMPLES) >= 40
     for d in map(read, EXAMPLES):
         s = db.known().loc[d['id']]; p = {n: q['prob'] for n, q in d['model_preds'].items()}
-        for name, col in ((db.RF, 'random_forest'), (db.XGB, 'xgboost'), (db.XGBM, 'xgboost_measured'), (db.CNN, 'cnn'), (db.BI, 'bilstm')):
+        for name, col in zip(db.NAMES, ('combined', 'xgb', 'rf', 'bilstm', 'cnn', 'thesis')):
             assert p[name] == pytest.approx(s[col], abs=.02), (d['id'], name)
-        assert d['verdict']['prob'] == pytest.approx((p[db.BI] + p[db.XGBM]) / 2, abs=1e-3)
+        assert d['verdict']['prob'] == p[db.ALL] and db.combined(p) == pytest.approx(p[db.ALL], abs=5e-3)
         assert d['label'] == ('planet' if s.planet else 'false_positive')
 
 
 def test_examples_include_wrong_verdicts():
     wrong = [d['id'] for d in map(read, EXAMPLES) if (d['verdict']['pred'] == 'planet') != (d['label'] == 'planet')]
-    assert len(EXAMPLES) == 50 and len(wrong) == 11          # the guide, the help page and the thesis name these numbers
+    assert len(EXAMPLES) == 50 and len(wrong) == 3          # the guide and the help page name these numbers
 
 
-def test_new_star_is_scored_by_all_five_models():
+def test_scores_on_the_page_come_from_the_test_stars_only():
+    s = db.known(); s = s[s.group == 'test']
+    for name, col in (('Combined system', 'combined'), ('Best system of the thesis', 'thesis')):
+        assert db.metrics()[name]['accuracy'] == pytest.approx(((s[col] >= .5) == (s.planet == 1)).mean(), abs=1e-3)
+
+
+def test_versions_keep_training_stars_apart():
+    s = db.known(); row = lambda koi, kepid: pd.Series(dict(kepoi_name=koi, kepid=kepid))
+    dev = s[s.group == 'dev'].iloc[0]
+    assert db.versions(row(dev.name, dev.kepid))[:2] == ([dev.fold], [dev.thesis_fold])
+    folds, _, text = db.versions(row('K99999.02', dev.kepid)); assert folds == [dev.fold] and dev.name in text      # another signal of a training star
+    assert list(db.versions(row('K99999.01', -1))[0]) == [0, 1, 2]
+    test = s[s.group == 'test'].iloc[0]; assert list(db.versions(row(test.name, test.kepid))[0]) == [0, 1, 2]
+
+
+def test_forest_as_numbers_gives_the_answers_of_scikit_learn():
+    from sklearn.ensemble import ExtraTreesClassifier, RandomForestClassifier
+    rng = np.random.default_rng(0); X = rng.normal(size=(300, 6)); y = (X[:, 0] + rng.normal(size=300) > 0).astype(int)
+    for kind in (ExtraTreesClassifier, RandomForestClassifier):
+        m = kind(20, class_weight='balanced', random_state=0).fit(X, y); mine = db.Forest(db.Forest.numbers(m, 0), 0); new = rng.normal(size=(50, 6))
+        assert [mine.predict(x) for x in new] == pytest.approx(m.predict_proba(new)[:, 1], abs=1e-9)
+
+
+def test_new_star_is_scored_by_all_versions():
     rng = np.random.default_rng(0); flux = (1 + rng.normal(0, 1e-4, 2000)).astype(np.float32); flux[990:1010] -= .001
     x = np.linspace(-2.5, 2.5, 101); dip = -(np.abs(x) < .5).astype(np.float32); views = np.stack([dip, dip, dip, 0 * dip])
-    p, e = db.explain(flux, views, np.zeros(8, np.float32), .01, range(5))
-    one = [db.explain(flux, views, np.zeros(8, np.float32), .01, [k])[0][db.BI] for k in range(5)]
-    assert p[db.BI] == pytest.approx(np.mean(one), abs=1e-5) and all(0 <= v <= 1 for v in p.values())
-    assert db.RF not in p
+    ask = lambda folds: db.explain(flux, views, np.zeros(8, np.float32), np.zeros(11, np.float32), .01, folds, range(5))
+    p, e = ask(range(3)); one = [ask([k])[0] for k in range(3)]
+    for name in (db.XGB, db.RF, db.BI, db.CNN):
+        assert p[name] == pytest.approx(np.mean([q[name] for q in one]), abs=1e-5)
+    assert set(p) == set(db.NAMES) and all(0 <= v <= 1 for v in p.values())
     assert e['attention'].sum(1) == pytest.approx(np.ones(4), abs=1e-4) and e['gradcam'].min() >= 0
 
 
@@ -71,17 +96,18 @@ def test_server_analyses_only_valid_requests_from_its_own_page(ask, monkeypatch)
 
 
 def test_progress_follows_the_real_steps(ask, monkeypatch):
-    import build_dataset as bd
+    import build_dataset as bd, vetting
     koi = db.known().index[0]; seen = []; look = lambda: seen.append(json.loads(ask(f'/progress?koi={koi}')[1]))
     row = pd.DataFrame([dict(kepoi_name=koi, koi_period=3., koi_time0bk=1., koi_duration=2., koi_disposition="CONFIRMED")]).set_index('kepoi_name', drop=False)
     t = np.arange(0, 80, .02); f = np.where(np.abs((t - 1 + 1.5) % 3 - 1.5) < 1 / 24, .99, 1.)     # a 1% dip every 3 days
     def prepare(row, quarters, cache, progress):
         for i in range(4):
             progress(i, 3, [t] * i, [f] * i); look()
-        return (np.ones(2000),)
+        return np.ones(2000), None, np.zeros(8)
     monkeypatch.setattr(db, 'table', lambda: row); monkeypatch.setattr(bd, 'prepare', prepare)
     monkeypatch.setattr(bd, 'add_star_properties', lambda d, cache: d.assign(radius=1., teff=5000.))
-    monkeypatch.setattr(db, 'payload', lambda row, flux, tell: tell('Running XGBoost', .82, 3) or look() or {'origin': ''})
+    monkeypatch.setattr(db, 'payload', lambda row, flux, views, scalars, checks, tell: tell('Running XGBoost', .82, 3) or look() or {'origin': ''})
+    monkeypatch.setattr(vetting, 'checks', lambda *a: None)
     db.analyse(koi)
     assert [s['text'][-11:] for s in seen[:3]] == ['file 1 of 3', 'file 2 of 3', 'file 3 of 3']
     assert 'curve' not in seen[0] and seen[0]['star_params']['period'] == 3 and [s['files'] for s in seen[:4]] == [[0, 3], [1, 3], [2, 3], [3, 3]]
@@ -132,8 +158,9 @@ def test_page_opens_the_last_signal_again():
       const selectResult = id => { current = loaded[id]; rememberOpened(current); };
       const visit = async () => { loaded = {}; current = null; await loadExamples(); return current.id; };
       (async () => { const seen = [await visit()]; selectResult('B'); seen.push(await visit()); loaded.C = {id: 'C'}; selectResult('C'); seen.push(await visit());
-        store.lastSignal = '{broken'; seen.push(await visit()); console.log(seen.join()); })();"""
-    assert subprocess.run(['node', '-e', code + run], capture_output=True, text=True, check=True).stdout.strip() == 'A,B,C,A'
+        store.lastSignal = '{broken'; seen.push(await visit());
+        store.lastSignal = JSON.stringify({id: 'D', final: true, model_preds: {}}); seen.push(await visit()); console.log(seen.join()); })();"""
+    assert subprocess.run(['node', '-e', code + run], capture_output=True, text=True, check=True).stdout.strip() == 'A,B,C,A,A'          # D: scored by the earlier models
 
 
 def test_page_invents_no_data():

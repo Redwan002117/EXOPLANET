@@ -60,7 +60,7 @@ python prototype/server.py
 ```
 
 Open <http://localhost:8000/exoplanet_prototype.html> and double-click a star. To analyse another Kepler star, type its KOI
-number; the server downloads its light curve and runs the final models.
+number; the server downloads its light curve and runs the models.
 
 ## Documentation
 
@@ -90,7 +90,8 @@ number; the server downloads its light curve and runs the final models.
 | `docs/` | Guides, thesis and slides |
 | `results/` | Saved predictions, reports and per-star files |
 | `tests/` | Automatic checks |
-| `saved_models/final/` | Models behind the thesis results, used by the web page |
+| `saved_models/improved/` | Four models with further training after the thesis, used by the web page (97.1% accuracy on 965 test stars) |
+| `saved_models/final/` | Models behind the thesis results; the web page shows the best of them for comparison |
 | `saved_models/`, `logs/` | Other files there: models and records of the first 60-star run |
 | `archive/` | Earlier documents and notebooks, kept for reference |
 | `data/`, `auto/` | Created on your computer by the programs; not in git |
