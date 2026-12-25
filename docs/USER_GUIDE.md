@@ -80,6 +80,7 @@ This runs one stage after another without further input:
 3. It improves XGBoost, the Random Forest, the BiLSTM and the CNN in turn, round after round.
 
 A new version of a sub-model is used only if a test on separate stars is at least 95% sure that it is better.
+The first start adds 11 standard checks of every signal to the dataset, which takes a few minutes.
 Once a week NASA's current labels are read again. The program needs `data/kepler_full.npz` from step 2, runs at low
 priority, and continues where it stopped.
 

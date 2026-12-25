@@ -74,3 +74,12 @@
 - `start_dashboard.cmd` prepares a new computer: it asks, installs Python 3.13 with winget and the packages of `requirements-dashboard.txt` in `.venv`. Cause of a hidden failure on a new Windows: torch needs `msvcp140.dll` and `vcruntime140_threads.dll`, which only other programs bring. They now come from `msvc-runtime` and are copied into torch's folder.
 - Files: the page and its single-file copy, `start_dashboard.cmd`, `requirements-dashboard.txt`, `prototype/server.py`, `tests/test_dashboard.py`, README, `docs/USER_GUIDE.md`.
 - Verified: 35 tests; charts of all 50 examples and phone width; rehearsals in a fresh copy with "No", without winget, with a failing winget, from inside a ZIP, with Python but no packages (new star analysed: same score as before) and without any Python. Not verified: the real winget installation of Python and a truly new computer; winget was replaced by a stand-in.
+
+## 2026-12-25 (training stood still: new checks, fixes to the improvement rounds)
+- Four rounds after the first brought nothing (96.17% on the 958 test stars). Cause: the models lacked information; settings were not the limit.
+- `src/vetting.py` adds 11 checks per signal (9 from the light curve, 2 comparing its times with signals on other stars). All four sub-models read them. The checks alone from the light curve: 96.15% to 96.8% on development stars (XGBoost); with the comparison of times 97.4%.
+- Tried and left out: 741 further signals of known stars (no proven gain).
+- Fixed in `src/improve.py`: rejected settings were trained again each round until luck could let them in; after a change of the data the combined system shrank to the first retrained model; the BiLSTM got 1 to 3 settings per hour (three programs side by side are twice as fast).
+- First results on the 958 test stars, with XGBoost and Random Forest retrained and both networks still old: AUC 0.9892 to 0.9922, accuracy 96.17% to 97.31%, false positives caught 95.57% to 97.21%, planets kept 97.19% to 97.47%.
+- Files: `src/vetting.py`, `src/improve.py`, `src/keep_training.py`, `tests/test_improve.py`, both guides. Old models: `auto/improve_before_checks`.
+- Verified: 38 tests; the other arrays of `data/kepler_full.npz` are unchanged. Open: BiLSTM and CNN with the checks; the thesis and the dashboard still use the earlier models.

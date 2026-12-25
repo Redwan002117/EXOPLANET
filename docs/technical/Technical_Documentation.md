@@ -116,7 +116,14 @@ A hash of the star number assigns every star permanently to one group:
 | `improve/history.jsonl` | One line per turn: settings tried, scores, decision |
 | `training.lock` | Prevents two trainings at the same time |
 
-Each turn continues the stored search for one sub-model. Better settings are trained again, and the result is accepted only if it wins in at least 95% of 2,000 bootstrap samples of the gate stars. A logistic regression combines the four sub-models; it learns their weights from predictions on development stars that each sub-model had not seen. The gate is used many times, so its scores become slightly optimistic. The test score is the one to quote.
+Each turn continues the stored search for one sub-model. Better settings are trained again, and the result is accepted only if it wins in at least 95% of 2,000 bootstrap samples of the gate stars. Rejected settings are not trained again, so luck cannot let them in later. The networks search with three programs at once. A sub-model that has not yet been retrained after a change of the data stays in the combined system. A logistic regression combines the four sub-models; it learns their weights from predictions on development stars that each sub-model had not seen. The gate is used many times, so its scores become slightly optimistic. The test score is the one to quote.
+
+Since 25 December 2026 all four sub-models also read the 11 checks of `vetting.py`, stored as `checks` in `data/kepler_full.npz`:
+
+- **From the light curve (9):** strength of the signal, number of transits, odd/even difference in units of its error, the strongest other dip in the orbit with its size and place, change from transit to transit, V shape, and length of the transit for this star.
+- **From NASA's list of signals (2):** whether a signal on another star repeats at the same times, and how much deeper that one is. Only times and depths are read, never a label. NASA rejects some signals with a similar comparison, so part of the gain comes from repeating a known test, and it works only for signals in that list.
+
+The thesis models and the dashboard do not use these checks.
 
 `auto_train.py` is the earlier version for the BiLSTM only.
 
