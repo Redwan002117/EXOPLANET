@@ -91,4 +91,4 @@
 - A training star is scored by the version that never saw it, now also when only another signal of that star was used.
 - The same 50 example stars: 3 wrong instead of 11 (ten of them were chosen because the thesis system was wrong).
 - Files: `src/dashboard.py`, the page and its single-file copy, `results/stars`, `tests/test_dashboard.py`, README and both guides.
-- Open: section 3.7 of the thesis still describes the earlier page.
+- Thesis: section 3.7 now describes this page, its models and their test; 3.8.1 says that only the prototype uses them. Chapter 4 is unchanged. Word and PDF rebuilt (62 pages), text compared with the version before.

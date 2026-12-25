@@ -30,6 +30,6 @@ touches:
 ## Watch out
 - The last retraining of BiLSTM and CNN made the combined accuracy 0.2 points lower (2 of 965 stars), which is noise. Going back to the higher number would mean choosing by the test stars.
 - A dashboard that was running before the update keeps the old models in memory: start it again.
-- The number of wrong example stars is written in the guide, the help page and a test. The thesis text (section 3.7) still describes the earlier page.
+- The number of wrong example stars is written in the guide, the help page, a test and section 3.7 of the thesis. That section also names the accuracies on the 965 test stars.
 
 In the code: `python src/dashboard.py --models --export --single-file`, `saved_models/improved`, `versions()`, `Forest`.
