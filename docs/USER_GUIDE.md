@@ -127,7 +127,8 @@ python prototype/server.py
 ```
 
 1. Open <http://localhost:8000/exoplanet_prototype.html>. Fifty example stars load by themselves. The system judged
-   eleven of them wrongly. That is far more than its usual 4 in 100, because ten mistakes were added on purpose.
+   three of them wrongly. That is more than its usual 3 in 100, because ten stars were chosen on which the best system
+   of the thesis was wrong.
 2. Double-click a star to see its light curve, the score of each model and the charts that explain them. The page
    opens again with the signal you opened last.
    - Grey marks the transit. Dots are the measured values; the line is smoothed for the eye only.
@@ -139,8 +140,9 @@ python prototype/server.py
    The main screen fills in as results arrive: NASA's values, the light curve after every downloaded file, then the
    score of each model. You can open another star meanwhile; **Show live view** brings you back.
 
-The page uses the models of the thesis, kept in `saved_models/final/`. A star of the thesis is scored by a model that
-never saw it. For a TESS number (TIC) the page shows NASA's values only, because the models were tested on Kepler stars.
+The verdict comes from the combined system of step 4: XGBoost, Random Forest, BiLSTM and CNN. The page uses a fixed copy
+in `saved_models/improved/`, so it stays the same while the training goes on. It also shows the best system of the
+thesis for comparison. A star that helped to train the models is scored by a version that never saw it. For a TESS number (TIC) the page shows NASA's values only, because the models were tested on Kepler stars.
 
 **Without Python or a server:** double-click `prototype/exoplanet_dashboard_single_file.html`. It is one file with the
 example stars packed inside, so you can also send it by email. Analysing new stars still needs the server.
@@ -150,6 +152,14 @@ The same analysis without the page:
 ```powershell
 python src/dashboard.py --star K00755.01
 ```
+
+To give the page the models that the training uses now, run this at the end of a round, then the tests:
+
+```powershell
+python src/dashboard.py --models --export --single-file
+```
+
+If the number of wrong example stars changes, correct it here, in the help of the page and in `tests/test_dashboard.py`.
 
 Press `Ctrl+C` to stop the server. It accepts connections from your own computer only.
 
