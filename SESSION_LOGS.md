@@ -101,7 +101,8 @@
 
 ## 2026-12-26 (training stopped after one failed search)
 - Problem: training ended on December 25 at 21:10. The three BiLSTM searches failed at once without a message, and one failed search ended the whole program.
-- Cause of the failed searches: not found. Windows logged no crash, and the same search ran normally the next day. The exit codes had not been written down.
+- Cause of the failed searches: exit code `0xc0000142`. A script of the owner closes console windows without a title, and it closed the window of the training a few seconds after the Windows task had opened it. XGBoost and Random Forest go on without a window, but BiLSTM and CNN start further programs, which need it. Shown by a side-by-side test of the task with and without a window.
 - Measures: a run without end now writes the exit codes and goes on with the next model; it gives up only after three whole rounds in which every model failed. Single rounds still end with the error.
-- Files: `src/improve.py`, `tests/test_improve.py`, `docs/USER_GUIDE.md`.
+- The Windows task now starts the training without a window (`conhost.exe --headless`). The script of the owner is unchanged.
+- Files: `src/improve.py`, `tests/test_improve.py`, `run_weekly.cmd`, `docs/USER_GUIDE.md`.
 - Noticed: Windows reports bad blocks on both hard disks of the training computer (not on the SSD that holds this project).
