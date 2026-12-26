@@ -94,8 +94,10 @@ priority, and continues where it stopped.
 
 `run_weekly.cmd` starts the same program and writes to `auto/weekly.log`. To continue after a restart
 of the computer, add it to Windows Task Scheduler with the trigger "At log on" and, under Settings, switch off the
-time limit for the task. It does nothing if training is already running. Closing its window stops the training. If
-Python is not in `C:\Python314`, change the path in that file first.
+time limit for the task. As its program use `conhost.exe` with the arguments
+`--headless cmd.exe /c C:\Dev\exoplanet\run_weekly.cmd` (your own path), so that no window opens. The BiLSTM and the CNN
+cannot start (exit code `0xc0000142`) when something closes the window of the training. The file does nothing if
+training is already running. If Python is not in `C:\Python314`, change the path in that file first.
 
 `src/auto_train.py` is the earlier version, which retrains only the BiLSTM.
 
