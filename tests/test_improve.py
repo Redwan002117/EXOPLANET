@@ -74,6 +74,35 @@ def test_old_model_stays_in_the_system_and_rejected_settings_rest(tmp_path, monk
     assert decisions == ['kept the current model', 'best settings were already rejected']
 
 
+def test_endless_training_survives_a_failed_search(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(improve, 'HOME', str(tmp_path)); monkeypatch.chdir(tmp_path); monkeypatch.setattr(improve, 'Data', lambda: None); monkeypatch.setattr(improve, 'remember_ids', lambda d: None)
+    done = []
+
+    def turn(name, *a):
+        if name == 'bilstm':
+            raise RuntimeError('no memory')
+        done.append(name)
+        if len(done) == 6:
+            raise improve.Stop
+    monkeypatch.setattr(improve, 'turn', turn)
+    with pytest.raises(improve.Stop):
+        improve.rounds(0, rest=0)
+    assert done == ['xgb', 'rf', 'cnn'] * 2 and capsys.readouterr().out.count('bilstm failed') == 2
+    with pytest.raises(RuntimeError):
+        improve.rounds(1, rest=0)                       # a single round reports the failure
+    tries = []; monkeypatch.setattr(improve, 'turn', lambda name, *a: tries.append(name) or 1 / 0)
+    with pytest.raises(ZeroDivisionError):
+        improve.rounds(0, rest=0)
+    assert len(tries) == 12                             # nothing works any more: give up after three rounds
+
+
+def test_failed_search_programs_report_their_exit_codes(tmp_path, monkeypatch):
+    monkeypatch.setattr(improve, 'HOME', str(tmp_path)); monkeypatch.chdir(tmp_path); d = small_data(tmp_path / 'a.npz')
+    monkeypatch.setattr(improve.subprocess, 'Popen', lambda cmd: type('P', (), dict(wait=lambda self: 0xC0000005))())
+    with pytest.raises(RuntimeError, match='0xc0000005'):
+        improve.search_together('bilstm', d, 1, 1, 6)
+
+
 def fake_transits(odd=.01, even=.01, second=0., period=5., dur=.2):
     t = np.arange(131, 900, .0204); rng = np.random.default_rng(0); n = np.round((t - 133) / period); f = 1 + rng.normal(0, 2e-4, len(t))
     x = np.abs(t - 133 - n * period); f[(x < dur / 2) & (n % 2 == 1)] -= odd; f[(x < dur / 2) & (n % 2 == 0)] -= even

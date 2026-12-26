@@ -89,6 +89,7 @@ priority, and continues where it stopped.
 | See what was tried | `python src/improve.py --status` |
 | Stop at the next safe point | `New-Item auto/STOP` |
 | Allow it to start again | `Remove-Item auto/STOP` |
+| See why a model failed | the end of `auto/weekly.log`; training goes on with the next model |
 | Run a single round | `python src/improve.py --rounds 1` |
 
 `run_weekly.cmd` starts the same program and writes to `auto/weekly.log`. To continue after a restart
