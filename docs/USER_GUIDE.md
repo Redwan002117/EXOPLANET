@@ -89,11 +89,15 @@ priority, and continues where it stopped.
 | See what was tried | `python src/improve.py --status` |
 | Stop at the next safe point | `New-Item auto/STOP` |
 | Allow it to start again | `Remove-Item auto/STOP` |
+| See why a model failed | the end of `auto/weekly.log`; training goes on with the next model |
 | Run a single round | `python src/improve.py --rounds 1` |
 
-`run_weekly.cmd` starts the same program and writes to `auto/weekly.log`. Add it to Windows Task Scheduler to
-continue after a restart of the computer; it does nothing if training is already running. If Python is not in
-`C:\Python314`, change the path in that file first.
+`run_weekly.cmd` starts the same program and writes to `auto/weekly.log`. To continue after a restart
+of the computer, add it to Windows Task Scheduler with the trigger "At log on" and, under Settings, switch off the
+time limit for the task. As its program use `conhost.exe` with the arguments
+`--headless cmd.exe /c C:\Dev\exoplanet\run_weekly.cmd` (your own path), so that no window opens. The BiLSTM and the CNN
+cannot start (exit code `0xc0000142`) when something closes the window of the training. The file does nothing if
+training is already running. If Python is not in `C:\Python314`, change the path in that file first.
 
 `src/auto_train.py` is the earlier version, which retrains only the BiLSTM.
 

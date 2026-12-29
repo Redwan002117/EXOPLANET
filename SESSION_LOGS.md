@@ -92,3 +92,22 @@
 - The same 50 example stars: 3 wrong instead of 11 (ten of them were chosen because the thesis system was wrong).
 - Files: `src/dashboard.py`, the page and its single-file copy, `results/stars`, `tests/test_dashboard.py`, README and both guides.
 - Thesis: section 3.7 now describes this page, its models and their test; 3.8.1 says that only the prototype uses them. Chapter 4 is unchanged. Word and PDF rebuilt (62 pages), text compared with the version before.
+
+## 2026-12-25, 21:00 (training starts at sign-in)
+- Problem: the training stopped at 20:38 and did not come back. Cause: the computer was restarted, and the Windows task "Exoplanet auto-train" started only on Sundays at 03:00. That task also ended training after 8 hours and needed a network connection.
+- Measures: the task now also starts 2 minutes after sign-in, without time limit and without waiting for the network. `run_weekly.cmd` says in its window what it does.
+- Files: `run_weekly.cmd`, `docs/USER_GUIDE.md`.
+- Verified: started through the task, it continued the saved search. Not verified: a real sign-in after a restart.
+
+## 2026-12-26 (training stopped after one failed search)
+- Problem: training ended on December 25 at 21:10. The three BiLSTM searches failed at once without a message, and one failed search ended the whole program.
+- Cause of the failed searches: exit code `0xc0000142`. A script of the owner closes console windows without a title, and it closed the window of the training a few seconds after the Windows task had opened it. XGBoost and Random Forest go on without a window, but BiLSTM and CNN start further programs, which need it. Shown by a side-by-side test of the task with and without a window.
+- Measures: a run without end now writes the exit codes and goes on with the next model; it gives up only after three whole rounds in which every model failed. Single rounds still end with the error.
+- The Windows task now starts the training without a window (`conhost.exe --headless`). The script of the owner is unchanged.
+- Files: `src/improve.py`, `tests/test_improve.py`, `run_weekly.cmd`, `docs/USER_GUIDE.md`.
+- Noticed: Windows reports bad blocks on both hard disks of the training computer (not on the SSD that holds this project).
+
+## 2026-12-29 (end of the session)
+- From December 26, 12:00 to December 29, 20:13, training finished 116 turns of the four models without a failure. None was accepted. The system stays at AUC 0.9921 and 97.10% accuracy on the 965 test stars.
+- Meaning: the search for better settings has reached its limit with these stars and inputs. More accuracy would need new information, as with the 11 checks of December 25.
+- State: training goes on through the Windows task "Exoplanet auto-train". Not verified: its start after a real restart of the computer, the dashboard starter on a new computer, and the Colab notebook from start to end.

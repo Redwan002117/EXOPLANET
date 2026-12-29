@@ -14,7 +14,7 @@ weighs the four sub-models by their predictions on development stars that they h
 A star's group is fixed by its number (see auto_train.py): dev trains and tunes, gate
 accepts, test is only reported.
 """
-import argparse, contextlib, hashlib, json, os, subprocess, sys, time
+import argparse, contextlib, hashlib, json, os, subprocess, sys, time, traceback
 from datetime import datetime
 import joblib
 import numpy as np
@@ -199,7 +199,7 @@ def search_together(name, d, minutes, trials, threads, programs=3):
         cmd = [sys.executable, '-u', '-W', 'ignore', __file__, '--search', name, '--minutes', str(minutes), '--trials', str(-(-trials // programs)), '--threads', str(max(threads // programs, 1)), '--home', HOME, '--data', DATA]
         codes = [p.wait() for p in [subprocess.Popen(cmd) for _ in range(programs)]]; check_stop()
         if all(codes):
-            raise SystemExit(f'The search for {name} failed; see the messages above.')
+            raise RuntimeError(f'All searches for {name} failed (exit codes {", ".join(f"{c & 0xffffffff:#x}" for c in codes)}).')
     return study
 
 
@@ -257,12 +257,21 @@ def turn(name, d, minutes, trials, threads):
 
 
 def rounds(count, minutes=60, trials=25, threads=6, rest=5, models=ORDER, before_round=lambda: None):
-    os.makedirs(HOME, exist_ok=True); n = 0
+    """In a run without end, a model that fails is reported and gets its next chance one round later."""
+    os.makedirs(HOME, exist_ok=True); n = bad = 0
     while not count or n < count:
         before_round(); d = Data(); remember_ids(d)
+        failed = 0
         for name in models:
-            check_stop(); turn(name, d, minutes, trials, threads)
-        n += 1
+            check_stop()
+            try:
+                turn(name, d, minutes, trials, threads)
+            except Exception as e:
+                failed += 1; bad = bad + 1 if failed == len(models) else bad
+                if isinstance(e, Stop) or count or bad == 3:        # three whole rounds without success: something is broken
+                    raise
+                traceback.print_exc(); print(f'{datetime.now():%d %b %H:%M}  {name} failed; training goes on with the next model.', flush=True)
+        bad = bad if failed == len(models) else 0; n += 1
         for _ in range(int(rest * 6) if not count or n < count else 0):      # let the computer cool down
             check_stop(); time.sleep(10)
 
