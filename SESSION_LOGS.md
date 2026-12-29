@@ -106,3 +106,8 @@
 - The Windows task now starts the training without a window (`conhost.exe --headless`). The script of the owner is unchanged.
 - Files: `src/improve.py`, `tests/test_improve.py`, `run_weekly.cmd`, `docs/USER_GUIDE.md`.
 - Noticed: Windows reports bad blocks on both hard disks of the training computer (not on the SSD that holds this project).
+
+## 2026-12-29 (end of the session)
+- From December 26, 12:00 to December 29, 20:13, training finished 116 turns of the four models without a failure. None was accepted. The system stays at AUC 0.9921 and 97.10% accuracy on the 965 test stars.
+- Meaning: the search for better settings has reached its limit with these stars and inputs. More accuracy would need new information, as with the 11 checks of December 25.
+- State: training goes on through the Windows task "Exoplanet auto-train". Not verified: its start after a real restart of the computer, the dashboard starter on a new computer, and the Colab notebook from start to end.
